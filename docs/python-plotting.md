@@ -148,7 +148,10 @@ bar heights remain raw counts.
 size of that dataset. Observations outside explicit edges stay in that
 denominator, so the visible fractions can sum to less than one. Shared versus
 separate intervals stay under `shared_bins`. Automatic edges are resolved
-before the fraction is calculated. This is not a probability density and not
+before the fraction is calculated. Explicit edges keep that same precision for
+the count; renderer coordinates are used only to draw the bar. Edges that do
+not stay strictly increasing in those coordinates are rejected before axes are
+created or changed. This is not a probability density and not
 an empirical distribution function, and it does not use Matplotlib's
 `density=True`. Unequal explicit widths are allowed. The height is the fraction
 of that dataset's observations in the interval, and the bar area is not a

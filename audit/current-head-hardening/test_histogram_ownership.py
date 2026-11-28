@@ -685,4 +685,42 @@ class HistogramOwnershipTests(unittest.TestCase):
         self.assertTrue(ax.get_autoscalex_on())
         self.assertTrue(ax.get_autoscaley_on())
 
+    def test_fraction_height_matches_integer_edge_exclusion(self):
+        values = np.array([2**53, 2**53 + 2], dtype=np.int64)
+        edges = np.array([2**53 + 1, 2**53 + 2], dtype=np.int64)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always', UserWarning)
+            fig, ax = histogram(values, bins=edges, stat='fraction', labels=['Sample'])
+        self.assertEqual(len(caught), 1)
+        self.assertIn('1 of 2', str(caught[0].message))
+        self.assertIn('Sample: 1 of 2 observations are outside the bin intervals', self._note(ax).authored)
+        self.assertEqual(int(np.histogram(values, bins=edges)[0].sum()), 1)
+        np.testing.assert_array_equal(self._bin_heights(ax.patches[0], edges), [0.5])
+        self.assertIn(0, ax.patches[0].sticky_edges.y)
+        fig.canvas.draw()
+        svg = BytesIO()
+        fig.savefig(svg, format='svg')
+        self.assertIn('1 of 2', svg.getvalue().decode())
+        plt.close(fig)
+
+    def test_fraction_rejects_edges_that_collapse_before_axes_mutation(self):
+        values = np.array([2**54 + 1, 2**54 + 2], dtype=np.int64)
+        edges = np.array([2**54 + 1, 2**54 + 2], dtype=np.int64)
+        fig, ax = plt.subplots()
+        ax.plot([0, 1], [1, 2], label='Existing')
+        before_numbers = plt.get_fignums()
+        before = (tuple(ax.get_children()), ax.get_xlim(), ax.get_ylim(),
+                  ax.get_position().bounds, ax.get_title(), ax.get_xlabel(),
+                  ax.get_ylabel(), ax.get_facecolor(), fig.get_facecolor())
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always', UserWarning)
+            with self.assertRaisesRegex(ValueError, r"histogram\.bins: edges cannot be rendered as strictly increasing coordinates"):
+                histogram(values, bins=edges, stat='fraction', ax=ax)
+        self.assertEqual(caught, [])
+        after = (tuple(ax.get_children()), ax.get_xlim(), ax.get_ylim(),
+                 ax.get_position().bounds, ax.get_title(), ax.get_xlabel(),
+                 ax.get_ylabel(), ax.get_facecolor(), fig.get_facecolor())
+        self.assertEqual(after, before)
+        self.assertEqual(plt.get_fignums(), before_numbers)
+
 if __name__=='__main__':unittest.main(verbosity=2)
