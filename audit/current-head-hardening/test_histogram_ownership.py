@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba, to_rgb
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
@@ -663,5 +664,25 @@ class HistogramOwnershipTests(unittest.TestCase):
         self.assertEqual([text.get_text() for text in ax.get_legend().get_texts()],
                          ['Low · 1', 'High · 12'])
         self.assertEqual(ax.get_ylabel(), 'Fraction of all observations per bin')
+
+    def test_fraction_keeps_autoscaled_scatter_inside_the_view(self):
+        fig, ax = plt.subplots()
+        points = ax.scatter([100, 101], [0.8, 0.9])
+        self.assertIsInstance(points, PathCollection)
+        histogram([0, 1, 2, 4], bins=[0, 2, 4], stat='fraction', ax=ax)
+        fig.canvas.draw()
+        self.assertIn(points, ax.collections)
+        xs = points.get_offsets()[:, 0]
+        ys = points.get_offsets()[:, 1]
+        xmin, xmax = ax.get_xlim()
+        ymin, ymax = ax.get_ylim()
+        self.assertLessEqual(xmin, float(xs.min()))
+        self.assertGreaterEqual(xmax, float(xs.max()))
+        self.assertLessEqual(ymin, float(ys.min()))
+        self.assertGreaterEqual(ymax, float(ys.max()))
+        np.testing.assert_array_equal(self._bin_heights(ax.patches[0], [0, 2, 4]), [0.5, 0.5])
+        self.assertEqual(list(ax.lines[-1].get_xdata()), [1.5, 1.5])
+        self.assertTrue(ax.get_autoscalex_on())
+        self.assertTrue(ax.get_autoscaley_on())
 
 if __name__=='__main__':unittest.main(verbosity=2)

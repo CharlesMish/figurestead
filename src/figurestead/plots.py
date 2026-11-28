@@ -988,15 +988,79 @@ def _histogram_fraction_disclosure(rows) -> str:
     )
 
 
-def _scale_histogram_counts(polygon, total) -> None:
-    """Turn Matplotlib's raw-count step polygon into count / full dataset size.
+def _resolved_histogram_edges(data, bins, validated, use_shared_edges):
+    """Bin edges that will be drawn, before any fraction weight is applied."""
+    if use_shared_edges or np.ndim(bins) > 0:
+        return np.array(validated, dtype=float, copy=True)
+    return np.histogram_bin_edges(data, bins=bins)
 
-    Edges are already resolved. Dividing the drawn integer counts keeps the
-    inclusive final edge and does not use ``density=True``.
+
+def _fraction_observation_weights(data, edges, counts):
+    """Put each bin's ``count / n`` on one observation that falls in that bin.
+
+    One carrier avoids summing ``count`` copies of ``1/n``. That sum is not
+    always the float ``count / n``. NumPy can still perturb the single weight
+    by one ulp, so the polygon is rewritten from the integer counts afterward.
     """
-    vertices = np.array(polygon.get_xy(), dtype=float, copy=True)
-    vertices[:, 1] /= total
-    polygon.set_xy(vertices)
+    data = np.asarray(data, dtype=float)
+    edges = np.asarray(edges, dtype=float)
+    weights = np.zeros(data.shape, dtype=float)
+    if data.size == 0 or len(counts) == 0:
+        return weights
+    index = np.searchsorted(edges, data, side="right") - 1
+    index = np.where(data == edges[-1], len(edges) - 2, index)
+    total = float(data.size)
+    for bin_id, count in enumerate(np.asarray(counts)):
+        if count == 0:
+            continue
+        members = np.flatnonzero(index == bin_id)
+        weights[int(members[0])] = float(count) / total
+    return weights
+
+
+def _fraction_step_vertices(edges, heights):
+    """Closed step-filled vertices for resolved edges and exact heights."""
+    bins = np.asarray(edges, dtype=float)
+    top = np.asarray(heights, dtype=float)
+    x = np.zeros(4 * len(bins) - 3)
+    y = np.zeros(4 * len(bins) - 3)
+    x[0:2 * len(bins) - 1:2], x[1:2 * len(bins) - 1:2] = bins, bins[:-1]
+    x[2 * len(bins) - 1:] = x[1:2 * len(bins) - 1][::-1]
+    y[1:2 * len(bins) - 1:2] = y[2:2 * len(bins):2] = top
+    y[0] = y[-1]
+    vertices = np.column_stack((x[:-1], y[:-1]))
+    if not np.array_equal(vertices[0], vertices[-1]):
+        vertices = np.vstack((vertices, vertices[0]))
+    return vertices
+
+
+def _draw_fraction_histogram(ax, data, edges, counts, *, color, label):
+    """Draw one dataset at ``count / n`` without rebuilding the axes limits.
+
+    ``Axes.hist`` unions the weighted bars into the existing data limits.
+    ``Axes.relim`` is not used: Matplotlib 3.7 ignores collections, so a full
+    rebuild would drop a caller scatter from an autoscaled view.
+    """
+    weights = _fraction_observation_weights(data, edges, counts)
+    _, _, patches = ax.hist(
+        data, bins=np.array(edges, dtype=float, copy=True), weights=weights,
+        histtype="stepfilled", color=color, alpha=0.15, edgecolor=color,
+        linewidth=1.0, label=label, zorder=3,
+    )
+    exact = np.asarray(counts, dtype=float) / float(data.size)
+    polygon = patches[0]
+    current = np.asarray(polygon.get_xy(), dtype=float)
+    target = _fraction_step_vertices(edges, exact)
+    if target.shape == current.shape and np.array_equal(target[:, 0], current[:, 0]):
+        polygon.set_xy(target)
+    else:
+        snapped = np.array(current, dtype=float, copy=True)
+        nonzero = snapped[:, 1] != 0
+        if exact.size and np.any(nonzero):
+            nearest = np.abs(snapped[nonzero, 1, None] - exact).argmin(axis=1)
+            snapped[nonzero, 1] = exact[nearest]
+        polygon.set_xy(snapped)
+    return polygon
 
 
 def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
@@ -1016,8 +1080,10 @@ def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
     ``stat="fraction"`` divides each of those counts by the full size of that
     dataset, including observations outside explicit edges. Shared versus
     separate intervals stay under ``shared_bins``. Automatic edges are resolved
-    before that division. Heights are fractions per interval, including when
-    the intervals have unequal width; the bar area is not a probability.
+    before that division, and the bars are drawn at the normalized heights so
+    artists already on an autoscaled axes stay inside the view. Heights are
+    fractions per interval, including when the intervals have unequal width;
+    the bar area is not a probability.
 
     ``shared_bins`` defaults to False. A scalar bin request is then resolved
     for each dataset. ``shared_bins=True`` resolves every scalar request NumPy
@@ -1071,15 +1137,16 @@ def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
     pairs, medians = [], []
     fraction_bodies = []
     for data, label, color in zip(datasets, labels, series_colors(theme)):
+        if stat == "fraction":
+            draw_edges = _resolved_histogram_edges(data, bins, edges, use_shared_edges)
+            counts = np.histogram(data, bins=draw_edges)[0]
+            patch = _draw_fraction_histogram(ax, data, draw_edges, counts, color=color, label=label)
+            fraction_bodies.append((data, color, patch))
+            authored_label(patch, label)
+            continue
         draw_bins = edges.copy() if use_shared_edges else bins
         _, _, patches = ax.hist(data, bins=draw_bins, histtype="stepfilled", color=color, alpha=0.15,
                                 edgecolor=color, linewidth=1.0, label=label, zorder=3)
-        if stat == "fraction":
-            # Histogram has already resolved these edges and stored raw counts.
-            _scale_histogram_counts(patches[0], data.size)
-            fraction_bodies.append((data, color, patches[0]))
-            authored_label(patches[0], label)
-            continue
         authored_label(patches[0], label)
         median = np.median(data)
         rule = ax.axvline(median, color=color if multiple else theme.summary_core, linewidth=1.1,
@@ -1088,10 +1155,13 @@ def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
             pairs.append((patches[0], rule))
             medians.append(median)
     if stat == "fraction":
-        # Rescale from the fraction polygons. Median rules are axes-fraction
-        # lines, so they are drawn after this and do not set the data range.
-        ax.relim()
-        ax.autoscale_view(scalex=False, scaley=ax.get_autoscaley_on())
+        # Median rules use a blended transform, so they are drawn after the
+        # bars and do not set the data range. Extending the existing limits
+        # keeps caller collections; relim would discard them on Matplotlib 3.7.
+        if ax.get_autoscalex_on() or ax.get_autoscaley_on():
+            for _, _, patch in fraction_bodies:
+                ax.update_datalim(patch.get_xy())
+            ax.autoscale_view(scalex=ax.get_autoscalex_on(), scaley=ax.get_autoscaley_on())
         for data, color, patch in fraction_bodies:
             median = np.median(data)
             rule = ax.axvline(median, color=color if multiple else theme.summary_core, linewidth=1.1,
