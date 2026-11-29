@@ -1,7 +1,7 @@
 # Figurestead
 
 Experimental scientific figures for Python: line, scatter, histogram,
-strip-summary and heatmap figures with explicit labels and themes.
+empirical CDF, strip-summary and heatmap figures with explicit labels and themes.
 
 ## Python 0.9.0a7
 
@@ -61,6 +61,12 @@ own underscore rules. Ordinary `heatmap()` turns profile gridlines off after
 axis styling so those lines do not cross cell centers. `line()` still draws its
 profile grid. Colormap, normalization, tick locators and the colorbar are
 unchanged. These repairs do not add observations, a new scale, or a browser heatmap.
+
+`ecdf(values)` draws a right-continuous empirical CDF of one finite dataset or
+several independently sized datasets. Each dataset is divided by its own sample
+size. The omitted y-axis label is "Cumulative fraction of observations". A
+non-empty `PlotSpec.ylabel` is kept. The stroke is a marker-free orthogonal
+step, and `render("ecdf", values=...)` calls the same plotter.
 
 Inspect exports at their intended size. Shared Python/browser semantics do not
 imply identical pixels or matching renderer coverage. Reference themes have a

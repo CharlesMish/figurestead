@@ -23,6 +23,7 @@ PLOTS: dict[str, PlotRegistration] = {
     "line": PlotRegistration("line", plots.line, "trend", "low"),
     "histogram": PlotRegistration("histogram", plots.histogram, "distribution", "low"),
     "heatmap": PlotRegistration("heatmap", plots.heatmap, "matrix", "medium"),
+    "ecdf": PlotRegistration("ecdf", plots.ecdf, "distribution", "low"),
 }
 
 

@@ -80,11 +80,22 @@ class PythonPlotInputRegression(unittest.TestCase):
             ensure_axes.assert_not_called()
         self.assertEqual(tuple(plt.get_fignums()), before)
 
-    def test_direct_surface_remains_the_registered_five(self) -> None:
+    def test_direct_surface_remains_the_registered_six(self) -> None:
         self.assertEqual(
             tuple(available_plots()),
-            ("strip_summary", "scatter", "line", "histogram", "heatmap"),
+            ("strip_summary", "scatter", "line", "histogram", "heatmap", "ecdf"),
         )
+        from figurestead import ecdf as public_ecdf
+        from figurestead import render
+
+        self.assertIs(public_ecdf, ecdf)
+        direct, direct_ax = ecdf([1, 1, 3, 6])
+        rendered, rendered_ax = render("ecdf", values=[1, 1, 3, 6])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_jumps_x, [1, 3, 6])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_jumps_f, [0.5, 0.75, 1])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_vertices, direct_ax.lines[0].ecdf_vertices)
+        plt.close(direct)
+        plt.close(rendered)
 
     def test_histogram_flat_list_is_one_dataset(self) -> None:
         fig, ax = histogram([1, 2, 3])
