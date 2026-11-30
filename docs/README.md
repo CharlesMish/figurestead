@@ -7,7 +7,7 @@ The Python and browser counters are independent; npm `latest` remains alpha.1.
 
 - [Install and make your first figure](getting-started.md)
 - [A labeled Python line with PNG and SVG output](../examples/python-labeled-line.py)
-- [Python: PlotSpec and the six plotters](python-plotting.md)
+- [Python: PlotSpec and plotters](python-plotting.md) (`ecdf` is unreleased and available from candidate source; it is not in published Python 0.9.0a6 and not in the retained 0.9.0a7 wheel)
 - [Choose among the six themes](theme-selection.md)
 - [Complete browser consumer example](../web/README.md#first-figure)
 - [Compare ordinary legends and direct labels](../examples/direct-series-labels/README.md)

@@ -1151,6 +1151,108 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(len(ax.collections), 0)
         plt.close(fig)
 
+    def test_ecdf_legend_refresh_keeps_the_staircase(self) -> None:
+        def assert_staircase(sample) -> None:
+            self.assertIsInstance(sample, EcdfStep)
+            xy = sample.get_xydata()
+            self.assertEqual(len(xy), 6)
+            self.assertEqual(len(np.unique(np.round(xy[:, 1], decimals=6))), 3)
+            self.assertEqual(sample.get_marker(), "None")
+
+        def refreshed(follow) -> None:
+            fig, ax = ecdf([[1, 3], [4]], labels=["_nolegend_", "B"])
+            fig.canvas.draw()
+            assert_staircase(ax.get_legend().get_lines()[0])
+            body = ax.lines[0]
+            follow(ax)
+            fig.canvas.draw()
+            legend = ax.get_legend()
+            sample = legend.get_lines()[0]
+            assert_staircase(sample)
+            assert_staircase(legend.get_lines()[1])
+            self.assertEqual(legend.get_texts()[0].get_text(), "_nolegend_")
+            self.assertEqual(sample.get_color(), body.get_color())
+            self.assertEqual(sample.get_linestyle(), body.get_linestyle())
+            plt.close(fig)
+
+        with self.subTest(route="line"):
+            refreshed(lambda ax: line([1, 2], [0, 1], labels=["guide"], ax=ax))
+        with self.subTest(route="scatter"):
+            refreshed(lambda ax: scatter([1, 2], [0.1, 0.2], series=["p", "q"], ax=ax))
+
+    def test_ecdf_rejects_unordered_row_metadata_before_axes(self) -> None:
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            (lambda: ecdf([[1], [10]], labels={"short", "long"}, series_keys={"short", "long"},
+                          line_styles={"short": "dash"}, ax=owned),
+             r"ecdf\.labels: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], labels=["short", "long"], series_keys={"short", "long"},
+                          line_styles={"short": "dash"}, ax=owned),
+             r"ecdf\.series_keys: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], series_slots={0, 1}, ax=owned),
+             r"ecdf\.series_slots: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], labels=frozenset({"short", "long"}), ax=owned),
+             r"ecdf\.labels: must be an ordered sequence"),
+        )
+        for invoke, pattern in rejected:
+            with self.subTest(pattern=pattern):
+                self.assert_rejected_before_allocation(invoke, pattern)
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        fig, ax = ecdf(
+            [[1], [10]], labels=["short", "long"], series_keys=["short", "long"],
+            line_styles={"short": "dash"},
+        )
+        self.assertEqual(ax.lines[0].get_label(), "short")
+        self.assertEqual(ax.lines[0].get_linestyle(), "--")
+        self.assertEqual(float(ax.lines[0].ecdf_jumps_x[0]), 1.0)
+        self.assertEqual(ax.lines[1].get_label(), "long")
+        self.assertEqual(ax.lines[1].get_linestyle(), "-")
+        self.assertEqual(float(ax.lines[1].ecdf_jumps_x[0]), 10.0)
+        plt.close(fig)
+
+    def test_ecdf_docs_do_not_attribute_it_to_published_packages(self) -> None:
+        files = (
+            ROOT / "docs" / "package-python.md",
+            ROOT / "docs" / "python-plotting.md",
+            ROOT / "docs" / "getting-started.md",
+            ROOT / "docs" / "README.md",
+        )
+        for path in files:
+            text = path.read_text()
+            collapsed = " ".join(text.split())
+            with self.subTest(path=path.name):
+                self.assertIn("unreleased and available from candidate source", collapsed)
+                self.assertIn("not in published", collapsed)
+                self.assertIn("0.9.0a6", collapsed)
+                self.assertIn("0.9.0a7", collapsed)
+                self.assertRegex(collapsed, r"ecdf|Empirical CDF|empirical CDF")
+                self.assertNotRegex(collapsed, r"New in the a7 candidate:[^.]*ecdf")
+                self.assertNotRegex(collapsed, r"New in published a6[^.]*ecdf")
+        readme = (ROOT / "docs" / "package-python.md").read_text()
+        opening = readme.split("## Python 0.9.0a7", 1)[0]
+        self.assertNotIn("ecdf", opening)
+        self.assertNotIn("empirical CDF", opening)
+        candidate = readme.split("New in the a7 candidate:", 1)[1].split("`ecdf(values)` is unreleased", 1)[0]
+        self.assertNotIn("ecdf", candidate)
+        self.assertNotIn("empirical CDF", candidate)
+
     def test_ecdf_dense_svg_export_keeps_orthogonal_steps(self) -> None:
         import re
         from io import BytesIO
@@ -1215,6 +1317,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 73:
-        raise SystemExit(f"expected exactly 73 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 76:
+        raise SystemExit(f"expected exactly 76 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

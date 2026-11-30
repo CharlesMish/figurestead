@@ -142,6 +142,20 @@ def _same_length(*items: tuple[str, np.ndarray]) -> None:
         raise _input_error(items[0][0], f"paired vectors must have equal lengths ({observed})")
 
 
+def _ordered_ecdf_rows(value, *, path: str, expected: int) -> list:
+    """Row metadata whose order is part of the call, not a hash accident.
+
+    Sets, frozensets, and mappings are rejected before they are read. Lists,
+    tuples, and one-dimensional arrays keep their written order. ``line_styles``
+    is not read here; it stays a mapping from series keys to rhythms.
+    """
+    if isinstance(value, (set, frozenset)) or isinstance(value, Mapping):
+        raise _input_error(path, "must be an ordered sequence")
+    if isinstance(value, np.ndarray) and value.ndim != 1:
+        raise _input_error(path, "must be an ordered sequence")
+    return _metadata(value, path=path, expected=expected)
+
+
 def _metadata(value, *, path: str, expected: int) -> list:
     if isinstance(value, _STRING_LIKE):
         raise _input_error(path, f"must be a non-string sequence with exactly {expected} entries")
@@ -1189,7 +1203,7 @@ def _ecdf_identity(count, series_slots, series_keys, line_styles):
     if series_slots is None:
         slots = list(range(count))
     else:
-        slots = _metadata(series_slots, path="ecdf.series_slots", expected=count)
+        slots = _ordered_ecdf_rows(series_slots, path="ecdf.series_slots", expected=count)
     for index, slot in enumerate(slots):
         if isinstance(slot, (bool, np.bool_)) or not isinstance(slot, (int, np.integer)) or slot < 0:
             raise _input_error(f"ecdf.series_slots[{index}]", "must be a nonnegative integer (not boolean)")
@@ -1197,7 +1211,7 @@ def _ecdf_identity(count, series_slots, series_keys, line_styles):
     if series_keys is None:
         keys = None
     else:
-        keys = _metadata(series_keys, path="ecdf.series_keys", expected=count)
+        keys = _ordered_ecdf_rows(series_keys, path="ecdf.series_keys", expected=count)
         if any(not isinstance(key, str) or not key.strip() for key in keys):
             raise _input_error(
                 "ecdf.series_keys",
@@ -1247,7 +1261,10 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
     The stroke is a marker-free orthogonal step. ``series_slots`` are
     row-aligned nonnegative integers selecting theme colors. ``series_keys``
     are unique nonblank strings aligned with those rows, and ``line_styles``
-    maps keys to solid, dash, dot, or dash-dot. Labels are display text.
+    maps keys to solid, dash, dot, or dash-dot. ``labels``, ``series_slots``,
+    and ``series_keys`` must be ordered sequences; sets, frozensets, and
+    mappings are rejected so row attribution cannot follow hash order.
+    ``line_styles`` stays a keyed mapping. Labels are display text.
     An omitted y-axis label is "Cumulative fraction of observations"; a
     non-empty ``PlotSpec.ylabel`` is kept. The caller's ``PlotSpec`` is not
     modified. Invalid data and metadata are rejected before caller-owned axes
@@ -1261,7 +1278,7 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
     datasets = _distribution_datasets(values, path="ecdf.values")
     require_exact_binary64_inputs(values)
     labels = ([f"series {index + 1}" for index in range(len(datasets))]
-              if labels is None else _metadata(labels, path="ecdf.labels", expected=len(datasets)))
+              if labels is None else _ordered_ecdf_rows(labels, path="ecdf.labels", expected=len(datasets)))
     slots, linestyles = _ecdf_identity(len(datasets), series_slots, series_keys, line_styles)
     spec = spec or PlotSpec("Empirical CDF")
     drawing = spec if spec.ylabel != "" else replace(spec, ylabel=_ECDF_Y_LABEL)

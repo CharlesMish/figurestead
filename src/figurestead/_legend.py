@@ -5,6 +5,7 @@ from matplotlib.collections import PathCollection
 from matplotlib.legend import Legend
 from matplotlib.legend_handler import HandlerPathCollection
 
+from ._ecdf import EcdfStep, EcdfStepLegend
 from ._line_identity import IdentityLine, IdentityLegend
 
 
@@ -55,8 +56,10 @@ class PointTreatmentLegend(HandlerPathCollection):
 
 
 def legend_handlers(handler_map=None):
+    # EcdfStep is a Line2D. A later line or scatter refresh would otherwise
+    # draw its sample as an ordinary horizontal stroke.
     return {IdentityLine: IdentityLegend(), PathCollection: PointTreatmentLegend(),
-            **(handler_map or {})}
+            EcdfStep: EcdfStepLegend(), **(handler_map or {})}
 
 
 def legend_entries(ax, handler_map=None):

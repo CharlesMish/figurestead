@@ -1,7 +1,9 @@
 # Python plotting reference
 
-This compact reference targets published **figurestead==0.9.0a6**. Each plotter
-below returns `(figure, axes)`. Use `save_figure(figure, "figure.png", dpi=150)`
+This compact reference targets published **figurestead==0.9.0a6** for the five
+published plotters. `ecdf()` below is unreleased and available from candidate
+source. It is not in published figurestead==0.9.0a6 and not in the retained
+0.9.0a7 wheel. Each plotter below returns `(figure, axes)`. Use `save_figure(figure, "figure.png", dpi=150)`
 from `figurestead` for a transactional single-path export, or Matplotlib's
 `figure.savefig("figure.svg")` for its direct-write behavior. Start with [installation](getting-started.md) and the
 [complete labeled example](../examples/python-labeled-line.py).
@@ -48,8 +50,11 @@ not show this change. A future repair must preserve intentional math and existin
 escaped dollars. This note does not claim that direct-label text supports MathText;
 that treatment retains its separate literal-ASCII contract.
 
-## Six plotters
+## Plotters
 
+Published figurestead==0.9.0a6 contains line, scatter, histogram, strip summary,
+and heatmap. `ecdf()` is unreleased and available from candidate source. It is
+not in published figurestead==0.9.0a6 and not in the retained 0.9.0a7 wheel.
 All accept `spec=`, `theme="slipware"`, `profile="deep_scope"` and `ax=None`.
 Passing `ax` draws into an existing Matplotlib axes. Choose a
 [theme](theme-selection.md) without changing the data or their meaning.
@@ -61,7 +66,7 @@ Passing `ax` draws into an existing Matplotlib axes. Choose a
 | `histogram(values)` | One finite vector or nested vectors; counts or fractions, and dataset medians | `labels`, `bins=20`, `shared_bins=False`, `stat="count"`; explicit edges already name common intervals |
 | `strip_summary(groups, values)` | One group per finite value; deterministic jitter and group median bars | `series`, `order` (x-axis groups only), `seed=42`; optional `series_slots`, `point_style`, `series_styles`, `draw_order`, and `legend_order` |
 | `heatmap(matrix)` | A nonempty finite 2D matrix; sequential color ramp and colorbar | `xlabels`, `ylabels` must match columns and rows |
-| `ecdf(values)` | Right-continuous empirical CDF of one finite dataset or several independently sized datasets | `labels`, `series_slots`, `series_keys`, `line_styles`; omitted y label is "Cumulative fraction of observations" |
+| `ecdf(values)` | Unreleased candidate source: right-continuous empirical CDF of one finite dataset or several independently sized datasets | `labels`, `series_slots`, `series_keys`, `line_styles`; omitted y label is "Cumulative fraction of observations" |
 
 `scatter` and `strip_summary` accept an optional `series_slots` mapping from
 series keys to nonnegative integer slots. Booleans are not slots. Omitting the
@@ -170,10 +175,13 @@ Median ownership, the inclusive final bin edge, and the exclusion warnings are
 unchanged. Any `stat` other than the strings `count` and `fraction` is rejected
 before axes are created or changed.
 
-`ecdf(values)` is the sixth ordinary Python plotter. It uses the same dataset
-admission as `histogram()`: a flat numeric sequence is one dataset, a nested
-sequence holds one independently sized one-dimensional dataset per entry, and
-a two-dimensional array uses each row. `F(x)` is the number of observations at
+`ecdf(values)` is unreleased and available from candidate source. It is not in
+published figurestead==0.9.0a6 and not in the retained 0.9.0a7 wheel. In
+candidate source it is the sixth ordinary Python plotter. Structural dataset
+admission matches `histogram()`: a flat numeric sequence is one dataset, a
+nested sequence holds one independently sized one-dimensional dataset per
+entry, and a two-dimensional array uses each row. Every supplied x value must
+also convert exactly to a finite binary64 plotting coordinate. `F(x)` is the number of observations at
 or below `x`, divided by that dataset's own sample size. Tied values share one
 jump, and every observation contributes. `[1, 1, 3, 6]` reaches 0.5 at 1,
 0.75 at 3, and 1 at 6. `[4]` is one full-height jump at 4. `[4, 4, 4]` has
@@ -182,7 +190,9 @@ a truthful zero plateau left of its first observation and a one plateau right
 of its last observation across the pooled observed span. Constant and singleton
 samples do not gain extra observed values. The stroke is marker-free.
 `series_slots` select color by row, `series_keys` address rhythm, and
-`line_styles` maps those keys to solid, dash, dot, or dash-dot. An omitted
+`line_styles` maps those keys to solid, dash, dot, or dash-dot. `labels`,
+`series_slots`, and `series_keys` are ordered sequences; sets and mappings are
+rejected. `line_styles` stays a keyed mapping. An omitted
 y-axis label is "Cumulative fraction of observations". A non-empty
 `PlotSpec.ylabel` is kept, and the caller's `PlotSpec` is left unchanged.
 Invalid values, labels, slots, keys, and line styles are rejected before axes
