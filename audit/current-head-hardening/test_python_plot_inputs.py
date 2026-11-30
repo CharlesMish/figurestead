@@ -1035,6 +1035,46 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(wide_ax.lines[0].ecdf_sample_size, 1)
         plt.close(wide)
 
+    def test_ecdf_nested_python_rows_reject_inexact_integers(self) -> None:
+        q = 2**53
+        row = [float(q), q + 1]
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            lambda: ecdf(row, ax=owned),
+            lambda: ecdf([row], ax=owned),
+            lambda: ecdf([row, [0]], ax=owned),
+        )
+        for invoke in rejected:
+            with self.subTest(invoke=invoke):
+                self.assert_rejected_before_allocation(
+                    invoke, r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate")
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        exact = [float(q), q + 2]
+        for values in (exact, [exact], [exact, [0]]):
+            with self.subTest(values=values):
+                drawn, drawn_ax = ecdf(values)
+                np.testing.assert_allclose(drawn_ax.lines[0].ecdf_jumps_x, [q, q + 2])
+                np.testing.assert_allclose(drawn_ax.lines[0].ecdf_jumps_f, [0.5, 1.0])
+                self.assertEqual(len(np.unique(drawn_ax.lines[0].ecdf_jumps_x)), 2)
+                plt.close(drawn)
+
     def test_ecdf_array_like_rows_check_each_scalar(self) -> None:
         rows = [np.array([1, 1, 3]), np.array([2, 4])]
         fig, ax = ecdf(rows)
@@ -1385,6 +1425,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 78:
-        raise SystemExit(f"expected exactly 78 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 79:
+        raise SystemExit(f"expected exactly 79 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

@@ -73,10 +73,12 @@ def _reject_row(row, item_path):
 def require_exact_binary64_inputs(values, datasets, *, path="ecdf.values"):
     """Reject observations that are not exact finite binary64 coordinates.
 
-    Row boundaries come from distribution admission. Each admitted row is
-    checked one scalar at a time, so an array-like row is not mistaken for a
-    single observation. A flat list or tuple of original scalars is still
-    checked before that list is coerced into one array.
+    Row boundaries come from distribution admission. A Python list or tuple,
+    whether it is the whole call or one nested row, is checked from its
+    original scalars before the converted row is used. Mixing ``float(2**53)``
+    with ``2**53 + 1`` otherwise rounds the integer before this check. An
+    array-like row, including a Series, keeps the admitted array so its
+    original integer dtype is still visible.
     """
     if isinstance(values, (list, tuple)) and values and all(_is_original_scalar(item) for item in values):
         for index, scalar in enumerate(values):
@@ -86,7 +88,12 @@ def require_exact_binary64_inputs(values, datasets, *, path="ecdf.values"):
         _reject_row(datasets[0], path)
         return
     for index, row in enumerate(datasets):
-        _reject_row(row, f"{path}[{index}]")
+        original = values[index] if isinstance(values, (list, tuple)) else None
+        if isinstance(original, (list, tuple)):
+            for offset, scalar in enumerate(original):
+                _reject_inexact(scalar, f"{path}[{index}][{offset}]")
+        else:
+            _reject_row(row, f"{path}[{index}]")
 
 
 def exact_coordinate_array(data):
