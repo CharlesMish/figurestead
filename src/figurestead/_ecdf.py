@@ -7,8 +7,6 @@ the path that is actually drawn, including SVG export. Matplotlib 3.7 is the
 dependency floor; nothing here calls ``Axes.ecdf``.
 """
 
-from collections.abc import Sequence
-
 import numpy as np
 from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
@@ -45,49 +43,50 @@ def exact_binary64(value):
     return coordinate
 
 
-def _is_nested_dataset(value):
-    if isinstance(value, (str, bytes, bytearray)):
+def _is_original_scalar(value):
+    """True for one number, not for a row.
+
+    A row may be a list, an array, or another array-like such as a Series.
+    Those stay rows. A mixed Python list of numbers is still a list of
+    scalars, so each original value can be checked before the list is coerced.
+    """
+    if isinstance(value, (str, bytes, bytearray, list, tuple, range)):
         return False
     if isinstance(value, np.ndarray):
-        return value.ndim > 0
-    return isinstance(value, Sequence)
+        return value.shape == ()
+    return isinstance(value, (bool, int, float, np.bool_, np.integer, np.floating))
 
 
-def _iter_original_scalars(values, path):
-    """Yield original scalars without coercing a list or tuple to one array."""
-    if isinstance(values, np.ndarray):
-        for index, item in np.ndenumerate(values):
-            suffix = "".join(f"[{i}]" for i in index)
-            yield f"{path}{suffix}", item
-        return
-    if isinstance(values, Sequence) and not isinstance(values, (str, bytes, bytearray)):
-        if not any(_is_nested_dataset(item) for item in values):
-            for index, item in enumerate(values):
-                yield f"{path}[{index}]", item
-            return
-        for index, item in enumerate(values):
-            yield from _iter_original_scalars(item, f"{path}[{index}]")
-        return
-    yield path, values
+def _reject_inexact(scalar, item_path):
+    try:
+        exact_binary64(scalar)
+    except ValueError as exc:
+        raise ValueError(f"{item_path}: {exc}") from exc
 
 
-def require_exact_binary64_inputs(values, *, path="ecdf.values"):
+def _reject_row(row, item_path):
+    for index, scalar in np.ndenumerate(np.asarray(row)):
+        suffix = "".join(f"[{i}]" for i in index)
+        _reject_inexact(scalar, f"{item_path}{suffix}")
+
+
+def require_exact_binary64_inputs(values, datasets, *, path="ecdf.values"):
     """Reject observations that are not exact finite binary64 coordinates.
 
-    Lists, tuples, ranges, and arrays are revisited in place, before a mixed
-    list has to be coerced. One-pass iterators are left to the coordinate
-    conversion of the admitted array; consuming them here would drop the data.
+    Row boundaries come from distribution admission. Each admitted row is
+    checked one scalar at a time, so an array-like row is not mistaken for a
+    single observation. A flat list or tuple of original scalars is still
+    checked before that list is coerced into one array.
     """
-    revisitable = isinstance(values, np.ndarray) or (
-        isinstance(values, Sequence) and not isinstance(values, (str, bytes, bytearray))
-    )
-    if not revisitable:
+    if isinstance(values, (list, tuple)) and values and all(_is_original_scalar(item) for item in values):
+        for index, scalar in enumerate(values):
+            _reject_inexact(scalar, f"{path}[{index}]")
         return
-    for item_path, scalar in _iter_original_scalars(values, path):
-        try:
-            exact_binary64(scalar)
-        except ValueError as exc:
-            raise ValueError(f"{item_path}: {exc}") from exc
+    if len(datasets) == 1 and not isinstance(values, (list, tuple)):
+        _reject_row(datasets[0], path)
+        return
+    for index, row in enumerate(datasets):
+        _reject_row(row, f"{path}[{index}]")
 
 
 def exact_coordinate_array(data):

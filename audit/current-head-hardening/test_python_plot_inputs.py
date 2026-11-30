@@ -1035,6 +1035,74 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(wide_ax.lines[0].ecdf_sample_size, 1)
         plt.close(wide)
 
+    def test_ecdf_array_like_rows_check_each_scalar(self) -> None:
+        rows = [np.array([1, 1, 3]), np.array([2, 4])]
+        fig, ax = ecdf(rows)
+        self.assertEqual([step.ecdf_sample_size for step in ax.lines], [3, 2])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_x, [1, 3])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_f, [2 / 3, 1])
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_x, [2, 4])
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_f, [0.5, 1])
+        self.assertEqual(float(ax.lines[0].ecdf_vertices[-1, 1]), 1.0)
+        self.assertEqual(float(ax.lines[1].ecdf_vertices[-1, 1]), 1.0)
+        plt.close(fig)
+
+        q = 2**53
+        self.assert_rejected_before_allocation(
+            lambda: ecdf([np.array([q], dtype=np.int64), np.array([q + 1], dtype=np.int64)]),
+            r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate",
+        )
+
+    def test_ecdf_rejects_set_iterators_before_axes(self) -> None:
+        names = {"short", "long"}
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        pending = {}
+        rejected = (
+            ("labels", iter(names), r"ecdf\.labels: must be a list, tuple, or one-dimensional array"),
+            ("series_keys", iter(names), r"ecdf\.series_keys: must be a list, tuple, or one-dimensional array"),
+            ("series_slots", iter({0, 1}), r"ecdf\.series_slots: must be a list, tuple, or one-dimensional array"),
+        )
+        for argument, iterator, pattern in rejected:
+            pending[argument] = iterator
+            kwargs = {argument: iterator, "ax": owned}
+            if argument == "series_keys":
+                kwargs["labels"] = ["short", "long"]
+                kwargs["line_styles"] = {"short": "dash"}
+            with self.subTest(argument=argument):
+                self.assert_rejected_before_allocation(
+                    lambda kwargs=kwargs: ecdf([[1], [10]], **kwargs), pattern)
+        self.assertEqual(set(pending["labels"]), names)
+        self.assertEqual(set(pending["series_keys"]), names)
+        self.assertEqual(set(pending["series_slots"]), {0, 1})
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        fig, ax = ecdf(
+            [[1], [10]], labels=["short", "long"], series_keys=["short", "long"],
+            line_styles={"short": "dash"},
+        )
+        self.assertEqual(ax.lines[0].get_label(), "short")
+        self.assertEqual(ax.lines[0].get_linestyle(), "--")
+        self.assertEqual(float(ax.lines[0].ecdf_jumps_x[0]), 1.0)
+        self.assertEqual(ax.lines[1].get_label(), "long")
+        self.assertEqual(ax.lines[1].get_linestyle(), "-")
+        plt.close(fig)
+
     def test_ecdf_rejects_invalid_data_and_metadata_before_axes(self) -> None:
         fig, owned = plt.subplots()
         owned.plot([0, 1], [0, 1], color="black")
@@ -1317,6 +1385,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 76:
-        raise SystemExit(f"expected exactly 76 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 78:
+        raise SystemExit(f"expected exactly 78 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

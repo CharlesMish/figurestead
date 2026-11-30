@@ -143,17 +143,31 @@ def _same_length(*items: tuple[str, np.ndarray]) -> None:
 
 
 def _ordered_ecdf_rows(value, *, path: str, expected: int) -> list:
-    """Row metadata whose order is part of the call, not a hash accident.
+    """Row metadata in written order, read only from an ordered container.
 
-    Sets, frozensets, and mappings are rejected before they are read. Lists,
-    tuples, and one-dimensional arrays keep their written order. ``line_styles``
-    is not read here; it stays a mapping from series keys to rhythms.
+    The container rule matches ``_series_key_order``: a list, tuple, or
+    one-dimensional array is read. Sets, frozensets, mappings, and iterators
+    are rejected before ``list()``, so hash order cannot become row
+    attribution and a set iterator is not consumed. ``line_styles`` is not
+    read here; it stays a mapping from series keys to rhythms.
     """
-    if isinstance(value, (set, frozenset)) or isinstance(value, Mapping):
+    if isinstance(value, (list, tuple)):
+        result = list(value)
+    elif np.ma.isMaskedArray(value):
+        raise _input_error(path, "masked arrays are not currently supported")
+    elif isinstance(value, np.ndarray):
+        if value.ndim != 1:
+            raise _input_error(path, "must be a list, tuple, or one-dimensional array")
+        result = list(value)
+    elif isinstance(value, _STRING_LIKE):
+        raise _input_error(path, f"must be a non-string sequence with exactly {expected} entries")
+    elif isinstance(value, (set, frozenset)) or isinstance(value, Mapping):
         raise _input_error(path, "must be an ordered sequence")
-    if isinstance(value, np.ndarray) and value.ndim != 1:
-        raise _input_error(path, "must be an ordered sequence")
-    return _metadata(value, path=path, expected=expected)
+    else:
+        raise _input_error(path, "must be a list, tuple, or one-dimensional array")
+    if len(result) != expected:
+        raise _input_error(path, f"expected {expected} entries, found {len(result)}")
+    return result
 
 
 def _metadata(value, *, path: str, expected: int) -> list:
@@ -1261,10 +1275,11 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
     The stroke is a marker-free orthogonal step. ``series_slots`` are
     row-aligned nonnegative integers selecting theme colors. ``series_keys``
     are unique nonblank strings aligned with those rows, and ``line_styles``
-    maps keys to solid, dash, dot, or dash-dot. ``labels``, ``series_slots``,
-    and ``series_keys`` must be ordered sequences; sets, frozensets, and
-    mappings are rejected so row attribution cannot follow hash order.
-    ``line_styles`` stays a keyed mapping. Labels are display text.
+    maps keys to solid, dash, dot, or dash-dot.     ``labels``, ``series_slots``,
+    and ``series_keys`` must be a list, tuple, or one-dimensional array.
+    Sets, frozensets, mappings, and iterators are rejected before they are
+    read, so row attribution cannot follow hash order. ``line_styles`` stays
+    a keyed mapping. Labels are display text.
     An omitted y-axis label is "Cumulative fraction of observations"; a
     non-empty ``PlotSpec.ylabel`` is kept. The caller's ``PlotSpec`` is not
     modified. Invalid data and metadata are rejected before caller-owned axes
@@ -1276,7 +1291,7 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
     on that stroke.
     """
     datasets = _distribution_datasets(values, path="ecdf.values")
-    require_exact_binary64_inputs(values)
+    require_exact_binary64_inputs(values, datasets)
     labels = ([f"series {index + 1}" for index in range(len(datasets))]
               if labels is None else _ordered_ecdf_rows(labels, path="ecdf.labels", expected=len(datasets)))
     slots, linestyles = _ecdf_identity(len(datasets), series_slots, series_keys, line_styles)
