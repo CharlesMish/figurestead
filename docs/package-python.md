@@ -62,6 +62,18 @@ axis styling so those lines do not cross cell centers. `line()` still draws its
 profile grid. Colormap, normalization, tick locators and the colorbar are
 unchanged. These repairs do not add observations, a new scale, or a browser heatmap.
 
+`ecdf(values)` is unreleased and available from candidate source. It is not in
+published Python 0.9.0a6 and not in the retained 0.9.0a7 candidate wheel. Those
+packages have five plotters, and `from figurestead import ecdf` raises
+ImportError. From candidate source it draws a right-continuous empirical CDF of
+one finite dataset or several independently sized datasets. Each supplied x
+value must convert exactly to a finite binary64 plotting coordinate. Each
+dataset is divided by its own sample size. The omitted y-axis label is
+"Cumulative fraction of observations". A non-empty `PlotSpec.ylabel` is kept.
+The stroke is a marker-free orthogonal step, and `render("ecdf", values=...)`
+calls the same plotter. Row labels, `series_slots`, and `series_keys` are
+ordered sequences. `line_styles` remains a keyed mapping.
+
 Inspect exports at their intended size. Shared Python/browser semantics do not
 imply identical pixels or matching renderer coverage. Reference themes have a
 bounded three-series line designation, not universal accessibility or physical

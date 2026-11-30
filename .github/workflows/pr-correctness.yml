@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m compileall -q src/figurestead
-          python -c 'import figurestead; assert len(figurestead.available_plots()) == 5'
+          python -c 'import figurestead; assert len(figurestead.available_plots()) == 6'
 
       - name: Execute exact Python first success
         run: |

@@ -69,7 +69,9 @@ Keep the three-point example above as a quick installation check. For named
 series and axis units, copy [python-labeled-line.py](../examples/python-labeled-line.py)
 into the same consumer directory and run `python python-labeled-line.py`. It uses
 only the published a5 API and writes both PNG and SVG. See [theme selection](theme-selection.md)
-and the [five-plotter reference](python-plotting.md) for the next step.
+and the [plotting reference](python-plotting.md) for the next step. Empirical
+CDF (`ecdf`) is unreleased and available from candidate source. It is not in
+published Python 0.9.0a6 and not in the retained 0.9.0a7 wheel.
 
 ## First browser figure
 
@@ -88,10 +90,12 @@ plotter's short argument list is not a browser API.
 
 ## What to expect across surfaces
 
-- Python's direct plotters include line, scatter, histogram, strip summary and
-  heatmap. The browser core supports line, scatter and strip summary, with a
-  separate temporal extension. A Python renderer's existence does not imply a
-  matching browser renderer.
+- Published Python plotters are line, scatter, histogram, strip summary, and
+  heatmap. Empirical CDF (`ecdf`) is unreleased and available from candidate
+  source. It is not in published Python 0.9.0a6 and not in the retained
+  0.9.0a7 wheel. The browser core supports line, scatter and
+  strip summary, with a separate temporal extension. A Python renderer's
+  existence does not imply a matching browser renderer.
 - Ordinary static Python lines accept explicit NaN y breaks under the
   [line-data rules](line-series-semantics.md). Browser numeric arrays must be
   dense and finite; browser missing observations are not implemented.

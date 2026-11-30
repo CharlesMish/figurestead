@@ -2,7 +2,7 @@
 
 from .core import PlotSpec
 from ._export import save_figure
-from .plots import heatmap, histogram, line, scatter, strip_summary
+from .plots import ecdf, heatmap, histogram, line, scatter, strip_summary
 from .motion import MotionStyle, MotionTimeline, animate_line, animate_scatter, animate_strip_summary
 from .portable import PORTABLE_SCHEMA_VERSION, RENDERER_API_VERSION, export_contract, export_figure, portable_schema
 from .profiles import PROFILES, Profile, get_profile
@@ -69,6 +69,7 @@ __all__ = [
     "rendered_series_audit",
     "preview_theme_pack",
     "theme_to_contract",
+    "ecdf",
     "heatmap",
     "histogram",
     "line",

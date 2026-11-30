@@ -22,6 +22,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from figurestead import available_plots, heatmap, histogram, line, scatter, strip_summary  # noqa: E402
+from figurestead._ecdf import EcdfStep  # noqa: E402
+from figurestead.plots import ecdf  # noqa: E402
 
 
 class PythonPlotInputRegression(unittest.TestCase):
@@ -78,11 +80,22 @@ class PythonPlotInputRegression(unittest.TestCase):
             ensure_axes.assert_not_called()
         self.assertEqual(tuple(plt.get_fignums()), before)
 
-    def test_direct_surface_remains_the_registered_five(self) -> None:
+    def test_direct_surface_remains_the_registered_six(self) -> None:
         self.assertEqual(
             tuple(available_plots()),
-            ("strip_summary", "scatter", "line", "histogram", "heatmap"),
+            ("strip_summary", "scatter", "line", "histogram", "heatmap", "ecdf"),
         )
+        from figurestead import ecdf as public_ecdf
+        from figurestead import render
+
+        self.assertIs(public_ecdf, ecdf)
+        direct, direct_ax = ecdf([1, 1, 3, 6])
+        rendered, rendered_ax = render("ecdf", values=[1, 1, 3, 6])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_jumps_x, [1, 3, 6])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_jumps_f, [0.5, 0.75, 1])
+        np.testing.assert_allclose(rendered_ax.lines[0].ecdf_vertices, direct_ax.lines[0].ecdf_vertices)
+        plt.close(direct)
+        plt.close(rendered)
 
     def test_histogram_flat_list_is_one_dataset(self) -> None:
         fig, ax = histogram([1, 2, 3])
@@ -298,6 +311,7 @@ class PythonPlotInputRegression(unittest.TestCase):
                 (lambda value=value: scatter([0, value], [1, 2]), "scatter.x"),
                 (lambda value=value: line([0, 1], [[1, value]]), "line.ys"),
                 (lambda value=value: histogram([1, value]), "histogram.values"),
+                (lambda value=value: ecdf([1, value]), "ecdf.values"),
                 (lambda value=value: heatmap([[1, value]]), "heatmap.matrix"),
             )
             for invoke, path in cases:
@@ -898,6 +912,506 @@ class PythonPlotInputRegression(unittest.TestCase):
                         else:
                             self.assertFalse(order.iterated)
 
+    def test_ecdf_geometry_jumps_ties_and_plateaus(self) -> None:
+        from unittest.mock import patch
+
+        with patch("matplotlib.axes.Axes.ecdf", create=True) as axes_ecdf:
+            fig, ax = ecdf([6, 1, 1, 3])
+            axes_ecdf.assert_not_called()
+        step = ax.lines[0]
+        self.assertIsInstance(step, EcdfStep)
+        self.assertEqual(step.get_marker(), "None")
+        self.assertEqual(step.ecdf_sample_size, 4)
+        np.testing.assert_allclose(step.ecdf_jumps_x, [1, 3, 6])
+        np.testing.assert_allclose(step.ecdf_jumps_f, [0.5, 0.75, 1])
+        np.testing.assert_allclose(step.ecdf_vertices, [[1, 0], [1, 0.5], [3, 0.5], [3, 0.75], [6, 0.75], [6, 1]])
+        self.assertEqual(set(np.unique(step.ecdf_vertices[:, 0])), {1, 3, 6})
+        self.assertIsNone(ax.get_legend())
+        self.assertEqual(len(ax.collections), 0)
+        self.assertTrue(all(isinstance(line, EcdfStep) for line in ax.lines))
+        self.assertFalse(any("median" in text.get_text().lower() or "quantile" in text.get_text().lower()
+                             for text in ax.texts))
+        plt.close(fig)
+
+        fig, ax = ecdf([[4], [4, 4, 4]])
+        self.assertEqual([line.ecdf_sample_size for line in ax.lines], [1, 3])
+        np.testing.assert_allclose(ax.lines[0].ecdf_vertices, [[4, 0], [4, 1]])
+        np.testing.assert_allclose(ax.lines[1].ecdf_vertices, ax.lines[0].ecdf_vertices)
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_f, [1])
+        self.assertEqual(set(np.unique(ax.lines[0].ecdf_vertices[:, 0])), {4})
+        plt.close(fig)
+
+        fig, ax = ecdf([[1, 1, 3, 6], [4]])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_f, [0.5, 0.75, 1])
+        np.testing.assert_allclose(ax.lines[1].ecdf_vertices, [[1, 0], [4, 0], [4, 1], [6, 1]])
+        self.assertEqual(ax.lines[1].ecdf_sample_size, 1)
+        self.assertEqual(list(ax.lines[1].ecdf_jumps_x), [4])
+        plt.close(fig)
+
+        fig, ax = ecdf([[0, 0, 1], [1, 2]])
+        self.assertEqual([line.ecdf_sample_size for line in ax.lines], [3, 2])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_f, [2 / 3, 1])
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_f, [0.5, 1])
+        np.testing.assert_allclose(ax.lines[0].ecdf_vertices[-1], [2, 1])
+        np.testing.assert_allclose(ax.lines[1].ecdf_vertices[0], [0, 0])
+        np.testing.assert_allclose(ax.lines[1].ecdf_vertices[1], [1, 0])
+        plt.close(fig)
+
+        fig, ax = ecdf([5, 5, 5])
+        self.assertEqual(ax.lines[0].ecdf_sample_size, 3)
+        self.assertEqual(set(np.unique(ax.lines[0].ecdf_vertices[:, 0])), {5})
+        np.testing.assert_allclose(ax.lines[0].ecdf_vertices, [[5, 0], [5, 1]])
+        plt.close(fig)
+
+        fig, ax = plt.subplots()
+        ax.scatter([-2, 8], [-1, 0.2])
+        ecdf([1, 1, 3, 6], ax=ax)
+        fig.canvas.draw()
+        self.assertLess(ax.get_xlim()[0], -2)
+        self.assertGreater(ax.get_xlim()[1], 8)
+        self.assertLess(ax.get_ylim()[0], -1)
+        self.assertGreater(ax.get_ylim()[1], 1)
+        plt.close(fig)
+
+        fig, ax = plt.subplots()
+        ax.set_xlim(10, 12)
+        ax.set_ylim(10, 12)
+        ecdf([1, 2, 3], ax=ax)
+        self.assertEqual(ax.get_xlim(), (10, 12))
+        self.assertEqual(ax.get_ylim(), (10, 12))
+        plt.close(fig)
+
+    def test_ecdf_rejects_inexact_binary64_before_axes(self) -> None:
+        q = 2**53
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            lambda: ecdf(np.array([q, q + 1], dtype=np.int64), ax=owned),
+            lambda: ecdf([[q], [q + 1]], ax=owned),
+            lambda: ecdf([q + 1], ax=owned),
+            lambda: ecdf(np.array([q + 1], dtype=np.int64), ax=owned),
+            lambda: ecdf([np.int64(q + 1), 1.0], ax=owned),
+        )
+        for invoke in rejected:
+            with self.subTest(invoke=invoke):
+                self.assert_rejected_before_allocation(
+                    invoke, r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate")
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        admitted, admitted_ax = ecdf(np.array([q, q + 2], dtype=np.int64))
+        np.testing.assert_allclose(admitted_ax.lines[0].ecdf_jumps_x, [q, q + 2])
+        np.testing.assert_allclose(admitted_ax.lines[0].ecdf_jumps_f, [0.5, 1.0])
+        self.assertEqual(admitted_ax.lines[0].ecdf_sample_size, 2)
+        self.assertEqual(len(np.unique(admitted_ax.lines[0].ecdf_jumps_x)), 2)
+        plt.close(admitted)
+
+        separate, separate_ax = ecdf([[q], [q + 2]])
+        np.testing.assert_allclose(separate_ax.lines[0].ecdf_jumps_x, [q])
+        np.testing.assert_allclose(separate_ax.lines[1].ecdf_jumps_x, [q + 2])
+        self.assertEqual(float(separate_ax.lines[0].ecdf_vertices[-1, 0]), float(q + 2))
+        self.assertEqual(float(separate_ax.lines[0].ecdf_vertices[-1, 1]), 1.0)
+        self.assertEqual(float(separate_ax.lines[1].ecdf_vertices[0, 0]), float(q))
+        self.assertEqual(float(separate_ax.lines[1].ecdf_vertices[0, 1]), 0.0)
+        plt.close(separate)
+
+        wide, wide_ax = ecdf(np.array([2**63], dtype=np.uint64))
+        self.assertEqual(float(wide_ax.lines[0].ecdf_jumps_x[0]), float(2**63))
+        self.assertEqual(float(wide_ax.lines[0].ecdf_jumps_f[0]), 1.0)
+        self.assertEqual(wide_ax.lines[0].ecdf_sample_size, 1)
+        plt.close(wide)
+
+    def test_ecdf_nested_python_rows_reject_inexact_integers(self) -> None:
+        q = 2**53
+        row = [float(q), q + 1]
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            lambda: ecdf(row, ax=owned),
+            lambda: ecdf([row], ax=owned),
+            lambda: ecdf([row, [0]], ax=owned),
+        )
+        for invoke in rejected:
+            with self.subTest(invoke=invoke):
+                self.assert_rejected_before_allocation(
+                    invoke, r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate")
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        exact = [float(q), q + 2]
+        for values in (exact, [exact], [exact, [0]]):
+            with self.subTest(values=values):
+                drawn, drawn_ax = ecdf(values)
+                np.testing.assert_allclose(drawn_ax.lines[0].ecdf_jumps_x, [q, q + 2])
+                np.testing.assert_allclose(drawn_ax.lines[0].ecdf_jumps_f, [0.5, 1.0])
+                self.assertEqual(len(np.unique(drawn_ax.lines[0].ecdf_jumps_x)), 2)
+                plt.close(drawn)
+
+    def test_ecdf_array_like_rows_check_each_scalar(self) -> None:
+        rows = [np.array([1, 1, 3]), np.array([2, 4])]
+        fig, ax = ecdf(rows)
+        self.assertEqual([step.ecdf_sample_size for step in ax.lines], [3, 2])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_x, [1, 3])
+        np.testing.assert_allclose(ax.lines[0].ecdf_jumps_f, [2 / 3, 1])
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_x, [2, 4])
+        np.testing.assert_allclose(ax.lines[1].ecdf_jumps_f, [0.5, 1])
+        self.assertEqual(float(ax.lines[0].ecdf_vertices[-1, 1]), 1.0)
+        self.assertEqual(float(ax.lines[1].ecdf_vertices[-1, 1]), 1.0)
+        plt.close(fig)
+
+        q = 2**53
+        self.assert_rejected_before_allocation(
+            lambda: ecdf([np.array([q], dtype=np.int64), np.array([q + 1], dtype=np.int64)]),
+            r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate",
+        )
+
+    def test_ecdf_rejects_set_iterators_before_axes(self) -> None:
+        names = {"short", "long"}
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        pending = {}
+        rejected = (
+            ("labels", iter(names), r"ecdf\.labels: must be a list, tuple, or one-dimensional array"),
+            ("series_keys", iter(names), r"ecdf\.series_keys: must be a list, tuple, or one-dimensional array"),
+            ("series_slots", iter({0, 1}), r"ecdf\.series_slots: must be a list, tuple, or one-dimensional array"),
+        )
+        for argument, iterator, pattern in rejected:
+            pending[argument] = iterator
+            kwargs = {argument: iterator, "ax": owned}
+            if argument == "series_keys":
+                kwargs["labels"] = ["short", "long"]
+                kwargs["line_styles"] = {"short": "dash"}
+            with self.subTest(argument=argument):
+                self.assert_rejected_before_allocation(
+                    lambda kwargs=kwargs: ecdf([[1], [10]], **kwargs), pattern)
+        self.assertEqual(set(pending["labels"]), names)
+        self.assertEqual(set(pending["series_keys"]), names)
+        self.assertEqual(set(pending["series_slots"]), {0, 1})
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        fig, ax = ecdf(
+            [[1], [10]], labels=["short", "long"], series_keys=["short", "long"],
+            line_styles={"short": "dash"},
+        )
+        self.assertEqual(ax.lines[0].get_label(), "short")
+        self.assertEqual(ax.lines[0].get_linestyle(), "--")
+        self.assertEqual(float(ax.lines[0].ecdf_jumps_x[0]), 1.0)
+        self.assertEqual(ax.lines[1].get_label(), "long")
+        self.assertEqual(ax.lines[1].get_linestyle(), "-")
+        plt.close(fig)
+
+    def test_ecdf_rejects_invalid_data_and_metadata_before_axes(self) -> None:
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        cases = (
+            (lambda: ecdf([]), r"ecdf\.values: must contain at least one observation"),
+            (lambda: ecdf([[1, 2], []]), r"ecdf\.values\[1\]: must contain at least one observation"),
+            (lambda: ecdf([1, [2, 3]]), r"ecdf\.values: .*cannot be mixed"),
+            (lambda: ecdf(np.zeros((2, 2, 2))), r"ecdf\.values: must be a 1 or 2-dimensional"),
+            (lambda: ecdf([1, "a"]), r"ecdf\.values: must contain only real numbers"),
+            (lambda: ecdf(np.ma.array([1.0, 2.0], mask=[False, True])),
+             r"ecdf\.values: masked arrays are not currently supported \(1 masked entry\)"),
+            (lambda: ecdf([[1, 2], [3, 4]], labels=["only"]), r"ecdf\.labels: expected 2 entries, found 1"),
+            (lambda: ecdf([1, 2], labels="sample"), r"ecdf\.labels: must be a non-string sequence"),
+            (lambda: ecdf([[1], [2]], series_slots=[True, 0]), r"ecdf\.series_slots\[0\]: must be a nonnegative integer"),
+            (lambda: ecdf([[1], [2]], series_slots=[-1, 0]), r"ecdf\.series_slots\[0\]: must be a nonnegative integer"),
+            (lambda: ecdf([[1], [2]], series_slots=[0]), r"ecdf\.series_slots: expected 2 entries, found 1"),
+            (lambda: ecdf([[1], [2]], series_keys=["a", " "]), r"ecdf\.series_keys: must contain unique nonblank strings"),
+            (lambda: ecdf([[1], [2]], series_keys=["a", "a"]), r"ecdf\.series_keys: must be unique"),
+            (lambda: ecdf([[1], [2]], line_styles={"a": "dash"}), r"ecdf\.line_styles: requires series_keys"),
+            (lambda: ecdf([[1], [2]], series_keys=["a", "b"], line_styles=["dash"]),
+             r"ecdf\.line_styles: must be a mapping"),
+            (lambda: ecdf([[1], [2]], series_keys=["a", "b"], line_styles={"b": "dotted"}),
+             r"ecdf\.line_styles: styles must be solid, dash, dot or dash-dot"),
+        )
+        for invoke, pattern in cases:
+            with self.subTest(pattern=pattern):
+                self.assert_rejected_before_allocation(invoke, pattern)
+        with self.assertRaisesRegex(ValueError, r"ecdf\.values: must contain only finite numbers"):
+            ecdf([1, math.nan], series_slots=[0], line_styles={"a": "dash"}, ax=owned)
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+    def test_ecdf_labels_theme_and_series_identity(self) -> None:
+        from dataclasses import replace
+        from figurestead import PlotSpec, get_theme
+
+        fig, ax = ecdf([1, 2, 3])
+        self.assertEqual(ax.get_ylabel(), "Cumulative fraction of observations")
+        self.assertEqual(ax._left_title.get_text(), "Empirical CDF")
+        plt.close(fig)
+
+        authored = PlotSpec("Kept title", ylabel="Path length rank", xlabel="Miles")
+        fig, ax = ecdf([1, 2], spec=authored, labels=["only"])
+        self.assertEqual(authored.ylabel, "Path length rank")
+        self.assertEqual(ax.get_ylabel(), "Path length rank")
+        self.assertEqual(ax.get_xlabel(), "Miles")
+        self.assertEqual(ax._left_title.get_text(), "Kept title")
+        self.assertEqual(ax.lines[0].get_label(), "only")
+        plt.close(fig)
+
+        omitted = PlotSpec("Distribution")
+        fig, ax = ecdf([1, 2], spec=omitted)
+        self.assertEqual(omitted.ylabel, "")
+        self.assertEqual(ax.get_ylabel(), "Cumulative fraction of observations")
+        plt.close(fig)
+
+        theme = get_theme("slipware")
+        fig, ax = ecdf(
+            [[1, 2], [3, 4], [5, 6]],
+            labels=["same", "same", "other"],
+            series_slots=[2, 0, 2],
+            series_keys=["late", "early", "also"],
+            line_styles={"early": "dash", "inactive": "dot"},
+            theme=theme,
+        )
+        self.assertEqual([line.get_color() for line in ax.lines], [theme.series[2], theme.series[0], theme.series[2]])
+        self.assertEqual([line.get_linestyle() for line in ax.lines], ["-", "--", "-"])
+        self.assertEqual([text.get_text() for text in ax.get_legend().get_texts()], ["same", "same", "other"])
+        self.assertTrue(all(line.get_marker() == "None" for line in ax.lines))
+        edged = replace(theme, series_edges=("#111111", "#222222"))
+        plt.close(fig)
+        fig, ax = ecdf([[1, 2], [3, 4]], theme=edged, series_slots=[1, 0])
+        self.assertEqual(ax.lines[0].get_path_effects()[0]._gc["foreground"], "#222222")
+        self.assertEqual(ax.lines[1].get_path_effects()[0]._gc["foreground"], "#111111")
+        self.assertTrue(all(effect._gc["linewidth"] == 2.9 for line in ax.lines for effect in line.get_path_effects()[:1]))
+        plt.close(fig)
+
+        fig, ax = ecdf(np.array([[1.0, 2.0], [3.0, 4.0]]), labels=["row", "other"])
+        self.assertEqual(len(ax.lines), 2)
+        self.assertEqual([line.ecdf_sample_size for line in ax.lines], [2, 2])
+        plt.close(fig)
+
+    def test_ecdf_legend_is_a_marker_free_step(self) -> None:
+        fig, ax = ecdf([[1, 1, 3], [4, 4, 4]], labels=["_nolegend_", "ties"])
+        fig.canvas.draw()
+        legend = ax.get_legend()
+        self.assertEqual([text.get_text() for text in legend.get_texts()], ["_nolegend_", "ties"])
+        samples = legend.get_lines()
+        self.assertEqual(len(samples), 2)
+        self.assertTrue(all(isinstance(sample, EcdfStep) for sample in samples))
+        self.assertTrue(all(sample.get_marker() == "None" for sample in samples))
+        for sample in samples:
+            xy = sample.get_xydata()
+            horizontal = any(np.isclose(xy[i, 1], xy[i + 1, 1]) and not np.isclose(xy[i, 0], xy[i + 1, 0])
+                             for i in range(len(xy) - 1))
+            vertical = any(np.isclose(xy[i, 0], xy[i + 1, 0]) and not np.isclose(xy[i, 1], xy[i + 1, 1])
+                           for i in range(len(xy) - 1))
+            self.assertTrue(horizontal and vertical)
+            self.assertFalse(sample.get_path().should_simplify)
+        self.assertEqual(len(ax.collections), 0)
+        plt.close(fig)
+
+    def test_ecdf_legend_refresh_keeps_the_staircase(self) -> None:
+        def assert_staircase(sample) -> None:
+            self.assertIsInstance(sample, EcdfStep)
+            xy = sample.get_xydata()
+            self.assertEqual(len(xy), 6)
+            self.assertEqual(len(np.unique(np.round(xy[:, 1], decimals=6))), 3)
+            self.assertEqual(sample.get_marker(), "None")
+
+        def refreshed(follow) -> None:
+            fig, ax = ecdf([[1, 3], [4]], labels=["_nolegend_", "B"])
+            fig.canvas.draw()
+            assert_staircase(ax.get_legend().get_lines()[0])
+            body = ax.lines[0]
+            follow(ax)
+            fig.canvas.draw()
+            legend = ax.get_legend()
+            sample = legend.get_lines()[0]
+            assert_staircase(sample)
+            assert_staircase(legend.get_lines()[1])
+            self.assertEqual(legend.get_texts()[0].get_text(), "_nolegend_")
+            self.assertEqual(sample.get_color(), body.get_color())
+            self.assertEqual(sample.get_linestyle(), body.get_linestyle())
+            plt.close(fig)
+
+        with self.subTest(route="line"):
+            refreshed(lambda ax: line([1, 2], [0, 1], labels=["guide"], ax=ax))
+        with self.subTest(route="scatter"):
+            refreshed(lambda ax: scatter([1, 2], [0.1, 0.2], series=["p", "q"], ax=ax))
+
+    def test_ecdf_rejects_unordered_row_metadata_before_axes(self) -> None:
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            (lambda: ecdf([[1], [10]], labels={"short", "long"}, series_keys={"short", "long"},
+                          line_styles={"short": "dash"}, ax=owned),
+             r"ecdf\.labels: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], labels=["short", "long"], series_keys={"short", "long"},
+                          line_styles={"short": "dash"}, ax=owned),
+             r"ecdf\.series_keys: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], series_slots={0, 1}, ax=owned),
+             r"ecdf\.series_slots: must be an ordered sequence"),
+            (lambda: ecdf([[1], [10]], labels=frozenset({"short", "long"}), ax=owned),
+             r"ecdf\.labels: must be an ordered sequence"),
+        )
+        for invoke, pattern in rejected:
+            with self.subTest(pattern=pattern):
+                self.assert_rejected_before_allocation(invoke, pattern)
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        fig, ax = ecdf(
+            [[1], [10]], labels=["short", "long"], series_keys=["short", "long"],
+            line_styles={"short": "dash"},
+        )
+        self.assertEqual(ax.lines[0].get_label(), "short")
+        self.assertEqual(ax.lines[0].get_linestyle(), "--")
+        self.assertEqual(float(ax.lines[0].ecdf_jumps_x[0]), 1.0)
+        self.assertEqual(ax.lines[1].get_label(), "long")
+        self.assertEqual(ax.lines[1].get_linestyle(), "-")
+        self.assertEqual(float(ax.lines[1].ecdf_jumps_x[0]), 10.0)
+        plt.close(fig)
+
+    def test_ecdf_docs_do_not_attribute_it_to_published_packages(self) -> None:
+        files = (
+            ROOT / "docs" / "package-python.md",
+            ROOT / "docs" / "python-plotting.md",
+            ROOT / "docs" / "getting-started.md",
+            ROOT / "docs" / "README.md",
+        )
+        for path in files:
+            text = path.read_text()
+            collapsed = " ".join(text.split())
+            with self.subTest(path=path.name):
+                self.assertIn("unreleased and available from candidate source", collapsed)
+                self.assertIn("not in published", collapsed)
+                self.assertIn("0.9.0a6", collapsed)
+                self.assertIn("0.9.0a7", collapsed)
+                self.assertRegex(collapsed, r"ecdf|Empirical CDF|empirical CDF")
+                self.assertNotRegex(collapsed, r"New in the a7 candidate:[^.]*ecdf")
+                self.assertNotRegex(collapsed, r"New in published a6[^.]*ecdf")
+        readme = (ROOT / "docs" / "package-python.md").read_text()
+        opening = readme.split("## Python 0.9.0a7", 1)[0]
+        self.assertNotIn("ecdf", opening)
+        self.assertNotIn("empirical CDF", opening)
+        candidate = readme.split("New in the a7 candidate:", 1)[1].split("`ecdf(values)` is unreleased", 1)[0]
+        self.assertNotIn("ecdf", candidate)
+        self.assertNotIn("empirical CDF", candidate)
+
+    def test_ecdf_dense_svg_export_keeps_orthogonal_steps(self) -> None:
+        import re
+        from io import BytesIO
+        import matplotlib
+
+        def exported_step(fig, gid):
+            output = BytesIO()
+            with matplotlib.rc_context({"svg.fonttype": "none"}):
+                fig.savefig(output, format="svg")
+            text = output.getvalue().decode()
+            match = re.search(rf'id="{gid}">\s*<path\b[^>]*\bd="([^"]+)"', text, re.S)
+            self.assertIsNotNone(match, text[text.find(gid) - 40:text.find(gid) + 180] if gid in text else "gid missing")
+            path = match.group(1)
+            self.assertIsNone(re.search(r"[CQSTA]", path))
+            numbers = [float(value) for value in re.findall(
+                r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", path)]
+            commands = re.findall(r"[ML]", path)
+            self.assertEqual(len(numbers), 2 * len(commands))
+            points = list(zip(numbers[0::2], numbers[1::2]))
+            diagonals = [
+                (left, right) for left, right in zip(points, points[1:])
+                if abs(right[0] - left[0]) > 1e-3 and abs(right[1] - left[1]) > 1e-3
+            ]
+            return points, diagonals
+
+        values = np.arange(1501, dtype=float)
+        fig, ax = plt.subplots(figsize=(3, 2), dpi=72)
+        ecdf(values, ax=ax)
+        step = ax.lines[0]
+        step.set_gid("ecdf-dense")
+        fig.canvas.draw()
+        self.assertFalse(step.get_path().should_simplify)
+        transformed, _ = step._get_transformed_path().get_transformed_path_and_affine()
+        self.assertFalse(transformed.should_simplify)
+        self.assertEqual(len(transformed.vertices), 3002)
+        self.assertEqual(len(np.unique(step.ecdf_jumps_x)), 1501)
+        points, diagonals = exported_step(fig, "ecdf-dense")
+        self.assertEqual(len(points), 3002)
+        self.assertEqual(diagonals, [])
+        plt.close(fig)
+
+        fig, ax = ecdf(values)
+        ax.lines[0].set_gid("ecdf-default")
+        points, diagonals = exported_step(fig, "ecdf-default")
+        self.assertEqual(len(points), 3002)
+        self.assertEqual(diagonals, [])
+        png = BytesIO()
+        fig.savefig(png, format="png", dpi=72)
+        self.assertGreater(len(png.getvalue()), 1000)
+        plt.close(fig)
+
     def test_valid_call_succeeds_after_rejected_input(self) -> None:
         self.assert_rejected_before_allocation(
             lambda: histogram([[1, 2], [3, 4]], labels=["only"]), r"histogram\.labels"
@@ -911,6 +1425,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 67:
-        raise SystemExit(f"expected exactly 67 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 79:
+        raise SystemExit(f"expected exactly 79 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

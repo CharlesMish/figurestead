@@ -24,6 +24,13 @@ from .core import (
     style_legend,
 )
 from ._sequential import sequential_colormap
+from ._ecdf import (
+    EcdfStep,
+    EcdfStepLegend,
+    ecdf_vertices,
+    exact_coordinate_array,
+    require_exact_binary64_inputs,
+)
 from ._histogram_legend import histogram_legend
 from ._legend import authored_label, legend_entries
 from ._line_identity import IdentityLine, IdentityLegend, LINE_IDENTITIES, line_marker_indices
@@ -135,6 +142,34 @@ def _same_length(*items: tuple[str, np.ndarray]) -> None:
         raise _input_error(items[0][0], f"paired vectors must have equal lengths ({observed})")
 
 
+def _ordered_ecdf_rows(value, *, path: str, expected: int) -> list:
+    """Row metadata in written order, read only from an ordered container.
+
+    The container rule matches ``_series_key_order``: a list, tuple, or
+    one-dimensional array is read. Sets, frozensets, mappings, and iterators
+    are rejected before ``list()``, so hash order cannot become row
+    attribution and a set iterator is not consumed. ``line_styles`` is not
+    read here; it stays a mapping from series keys to rhythms.
+    """
+    if isinstance(value, (list, tuple)):
+        result = list(value)
+    elif np.ma.isMaskedArray(value):
+        raise _input_error(path, "masked arrays are not currently supported")
+    elif isinstance(value, np.ndarray):
+        if value.ndim != 1:
+            raise _input_error(path, "must be a list, tuple, or one-dimensional array")
+        result = list(value)
+    elif isinstance(value, _STRING_LIKE):
+        raise _input_error(path, f"must be a non-string sequence with exactly {expected} entries")
+    elif isinstance(value, (set, frozenset)) or isinstance(value, Mapping):
+        raise _input_error(path, "must be an ordered sequence")
+    else:
+        raise _input_error(path, "must be a list, tuple, or one-dimensional array")
+    if len(result) != expected:
+        raise _input_error(path, f"expected {expected} entries, found {len(result)}")
+    return result
+
+
 def _metadata(value, *, path: str, expected: int) -> list:
     if isinstance(value, _STRING_LIKE):
         raise _input_error(path, f"must be a non-string sequence with exactly {expected} entries")
@@ -171,26 +206,39 @@ def _explicit_order(value, *, observed: Sequence) -> list:
     return order
 
 
-def _histogram_datasets(values) -> list[np.ndarray]:
+def _distribution_datasets(values, *, path: str) -> list[np.ndarray]:
+    """Admit one finite dataset, or several independently sized ones.
+
+    A flat numeric sequence is one dataset. A nested sequence contains one
+    one-dimensional dataset per entry. A two-dimensional array uses each row.
+    Histogram and the empirical CDF share this structural admission; ``path``
+    is only the error prefix. The empirical CDF then requires every original
+    scalar to be an exact finite binary64 coordinate. That narrower check does
+    not change histogram admission.
+    """
     if isinstance(values, (list, tuple)):
         if not values:
-            raise _input_error("histogram.values", "must contain at least one observation")
-        item_dimensions = [_array(item, path=f"histogram.values[{index}]").ndim
+            raise _input_error(path, "must contain at least one observation")
+        item_dimensions = [_array(item, path=f"{path}[{index}]").ndim
                            for index, item in enumerate(values)]
         if all(dimension == 0 for dimension in item_dimensions):
-            return [_numeric_array(values, path="histogram.values", dimensions=(1,))]
+            return [_numeric_array(values, path=path, dimensions=(1,))]
         if any(dimension == 0 for dimension in item_dimensions):
             raise _input_error(
-                "histogram.values",
+                path,
                 "must be one numeric dataset or a sequence of one-dimensional datasets; scalar and nested values cannot be mixed",
             )
         return [
-            _numeric_array(item, path=f"histogram.values[{index}]", dimensions=(1,))
+            _numeric_array(item, path=f"{path}[{index}]", dimensions=(1,))
             for index, item in enumerate(values)
         ]
 
-    array = _numeric_array(values, path="histogram.values", dimensions=(1, 2))
+    array = _numeric_array(values, path=path, dimensions=(1, 2))
     return [array] if array.ndim == 1 else [row for row in array]
+
+
+def _histogram_datasets(values) -> list[np.ndarray]:
+    return _distribution_datasets(values, path="histogram.values")
 
 
 def _validate_bins(datasets: list[np.ndarray], bins) -> np.ndarray:
@@ -1154,6 +1202,136 @@ def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
                 medians.append(median)
     if multiple:
         histogram_legend(ax, theme, pairs, labels, medians)
+    add_note(ax, drawing, theme)
+    return fig, ax
+
+
+_ECDF_Y_LABEL = "Cumulative fraction of observations"
+_LINE_RHYTHMS = {"solid": "-", "dash": "--", "dot": ":", "dash-dot": "-."}
+
+
+def _ecdf_identity(count, series_slots, series_keys, line_styles):
+    """Row-aligned color slots and keyed rhythm, validated before any axes."""
+    if _masked_entry_count(series_slots) is not None:
+        raise _input_error("ecdf.series_slots", "masked arrays are not currently supported")
+    if series_slots is None:
+        slots = list(range(count))
+    else:
+        slots = _ordered_ecdf_rows(series_slots, path="ecdf.series_slots", expected=count)
+    for index, slot in enumerate(slots):
+        if isinstance(slot, (bool, np.bool_)) or not isinstance(slot, (int, np.integer)) or slot < 0:
+            raise _input_error(f"ecdf.series_slots[{index}]", "must be a nonnegative integer (not boolean)")
+    slots = [int(slot) for slot in slots]
+    if series_keys is None:
+        keys = None
+    else:
+        keys = _ordered_ecdf_rows(series_keys, path="ecdf.series_keys", expected=count)
+        if any(not isinstance(key, str) or not key.strip() for key in keys):
+            raise _input_error(
+                "ecdf.series_keys",
+                "must contain unique nonblank strings; keys address rhythm, not color slots",
+            )
+        if len(set(keys)) != len(keys):
+            raise _input_error("ecdf.series_keys", "must be unique")
+    if line_styles is not None and keys is None:
+        raise _input_error(
+            "ecdf.line_styles",
+            "requires series_keys; slots carry color identity, keys address rhythm",
+        )
+    if line_styles is not None:
+        if not isinstance(line_styles, Mapping):
+            raise _input_error("ecdf.line_styles", "must be a mapping from series keys to named rhythms")
+        for key, style in line_styles.items():
+            if not isinstance(key, str) or not key.strip():
+                raise _input_error("ecdf.line_styles", "keys must be nonblank strings")
+            if not isinstance(style, str) or style not in _LINE_RHYTHMS:
+                raise _input_error("ecdf.line_styles", "styles must be solid, dash, dot or dash-dot")
+    if keys is None:
+        linestyles = ["-"] * count
+    else:
+        linestyles = [_LINE_RHYTHMS[(line_styles or {}).get(key, "solid")] for key in keys]
+    return slots, linestyles
+
+
+def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_styles=None,
+         spec=None, theme="slipware", profile="deep_scope", ax=None):
+    """Draw a right-continuous empirical CDF of one or more finite datasets.
+
+    Structural admission matches ``histogram``: a flat numeric sequence is one
+    dataset, a nested sequence contains independently sized one-dimensional
+    datasets, and a two-dimensional array uses each row. Every supplied x
+    value must also convert exactly to a finite binary64 plotting coordinate.
+    ``2**53 + 1`` is rejected. Exactly representable large integers stay
+    admitted. Original scalars are checked before a mixed list is coerced and
+    before pooled endpoints are computed. Every observation contributes.
+    Tied values share one jump of size ``count / n``, where ``n`` is that
+    dataset's own sample size. ``[1, 1, 3, 6]`` jumps to 0.5 at 1, 0.75 at 3,
+    and 1 at 6. ``[4]`` is one full-height jump at 4. ``[4, 4, 4]`` has the
+    same cumulative geometry and keeps sample size 3. A dataset whose observed
+    range is shorter than the pooled span keeps a zero plateau left of its
+    first observation and a one plateau right of its last. Constant and
+    singleton samples do not gain extra observed values.
+
+    The stroke is a marker-free orthogonal step. ``series_slots`` are
+    row-aligned nonnegative integers selecting theme colors. ``series_keys``
+    are unique nonblank strings aligned with those rows, and ``line_styles``
+    maps keys to solid, dash, dot, or dash-dot.     ``labels``, ``series_slots``,
+    and ``series_keys`` must be a list, tuple, or one-dimensional array.
+    Sets, frozensets, mappings, and iterators are rejected before they are
+    read, so row attribution cannot follow hash order. ``line_styles`` stays
+    a keyed mapping. Labels are display text.
+    An omitted y-axis label is "Cumulative fraction of observations"; a
+    non-empty ``PlotSpec.ylabel`` is kept. The caller's ``PlotSpec`` is not
+    modified. Invalid data and metadata are rejected before caller-owned axes
+    are created or changed.
+
+    There is no density mode, interpolation, smoothing, jitter, downsampling,
+    truncation, or automatic median or quantile annotation. The exported path
+    keeps every horizontal and vertical segment, with simplification disabled
+    on that stroke.
+    """
+    datasets = _distribution_datasets(values, path="ecdf.values")
+    require_exact_binary64_inputs(values, datasets)
+    labels = ([f"series {index + 1}" for index in range(len(datasets))]
+              if labels is None else _ordered_ecdf_rows(labels, path="ecdf.labels", expected=len(datasets)))
+    slots, linestyles = _ecdf_identity(len(datasets), series_slots, series_keys, line_styles)
+    spec = spec or PlotSpec("Empirical CDF")
+    drawing = spec if spec.ylabel != "" else replace(spec, ylabel=_ECDF_Y_LABEL)
+    theme, profile = resolve(theme, profile)
+    try:
+        rows = [exact_coordinate_array(data) for data in datasets]
+    except ValueError as exc:
+        raise _input_error("ecdf.values", str(exc)) from exc
+    left = min(float(np.min(row)) for row in rows)
+    right = max(float(np.max(row)) for row in rows)
+    fig, ax = ensure_axes(ax, note=bool(drawing.note))
+    style_axes(ax, theme, profile, drawing)
+    for data, label, slot, linestyle in zip(rows, labels, slots, linestyles):
+        vertices, jumps_x, jumps_f = ecdf_vertices(data, left, right)
+        color = theme.series[slot % len(theme.series)]
+        step = EcdfStep(
+            vertices[:, 0], vertices[:, 1], color=color, linewidth=1.45,
+            alpha=0.88, linestyle=linestyle, label=label, zorder=3,
+        )
+        step.ecdf_sample_size = int(data.size)
+        step.ecdf_jumps_x = jumps_x
+        step.ecdf_jumps_f = jumps_f
+        step.ecdf_vertices = vertices
+        ax.add_line(step)
+        authored_label(step, label)
+        if theme.series_edges:
+            edge = theme.series_edges[slot % len(theme.series_edges)]
+            step.set_path_effects([
+                pe.Stroke(linewidth=1.45 + 1.45, foreground=edge, alpha=0.75),
+                pe.Normal(),
+            ])
+    # add_line records the stroke in dataLim but does not refresh the view.
+    # Autoscale only while the caller left it on, and do not relim: Matplotlib
+    # 3.7 relim would drop caller collections such as scatter.
+    if ax.get_autoscalex_on() or ax.get_autoscaley_on():
+        ax.autoscale_view(scalex=ax.get_autoscalex_on(), scaley=ax.get_autoscaley_on())
+    if len(datasets) > 1 or len(legend_entries(ax)[0]) > 1:
+        style_legend(ax, theme, handler_map={EcdfStep: EcdfStepLegend()})
     add_note(ax, drawing, theme)
     return fig, ax
 
