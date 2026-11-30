@@ -4,15 +4,27 @@ Python artifacts and npm candidates use separate retained-byte
 lifecycles. See [`npm/README.md`](npm/README.md) for the npm
 candidate process; no original npm `0.9.0-alpha.1` candidate is present here.
 
-Current published versions: Python `0.9.0a6` and browser `0.9.0-alpha.7`, published October 23, 2026 (America/Chicago) at protected-main release commit `7d5d959ad9c4387c445a6b34a8b67a18505ed477` (PR #65). [Current onboarding](../docs/getting-started.md) and the [completed GitHub prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.7) identify the installable packages.
+Current published versions: Python `0.9.0a7` and browser `0.9.0-alpha.8`, published November 26, 2026 (America/Chicago) at protected-main release commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). [Current onboarding](../docs/getting-started.md) and the [completed GitHub prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) identify the installable packages.
 
-## Unpublished a7 / alpha.8 preparation
+## Unpublished Python 0.9.0a8 preparation
 
-The new candidate incorporates accepted corrections from PRs #67, #68, #69 and #70 on protected main `a702efa5376572fdecd6236abe588659e6b09c74`. See [scope and compatibility](notes/0.9.0a7-web-alpha.8.md). The producing commit freezes package inputs; the retaining commit adds the exact wheel, sdist and npm tarball, strict checksums and source bindings. Historical archives are not rebuilt. The coordinated record is `release/reviews/0.9.0a7-web-alpha.8.json`.
+The new candidate incorporates accepted PRs #73, #74, #75, #76, #77 and #78 on protected main `41ba0793d8d8c07ecb00dee9fa1c075cff596a55`. See [scope and compatibility](notes/0.9.0a8.md). The producing commit freezes package inputs; the retaining commit adds the exact wheel and sdist, strict checksums and the Python source binding. No npm tarball is produced. Historical archives are not rebuilt. The preparation record is `release/reviews/0.9.0a8.json`.
 
-Verify `python release/python/verify_candidate.py --version 0.9.0a7` and the publication guard tests. Use `--check-source` only with the producing inputs or authenticated disposable source fixtures. Ordinary CI verifies frozen authority, not equality with arbitrary future main. The a7 ledger additionally binds browser axis-tick scope and the a7/alpha.8 notes without redefining previous inventories.
+Verify `python release/python/verify_candidate.py --version 0.9.0a8` and the publication guard tests. Also keep `verify_candidate.py --version 0.9.0a7`. Use `--check-source` only with the producing inputs or authenticated disposable source fixtures. Ordinary CI verifies frozen authority, not equality with arbitrary future main. The a8 ledger additionally binds the Python plotting reference and the a8 notes without redefining previous inventories.
 
-After independent acceptance and merge, a separate owner authorization is required for protected-main dispatch. Intended Python confirmations, not authorized by this preparation, are `publish figurestead 0.9.0a7 to testpypi`, then `publish figurestead 0.9.0a7 to pypi`. The npm confirmation would be `publish @figurestead/web 0.9.0-alpha.8 with tag alpha from accepted tarball`. `latest` must remain alpha.1. Do not dispatch, tag, or deploy Pages from this candidate.
+After independent acceptance and merge, a separate owner authorization is required for protected-main dispatch. Intended Python confirmations, not authorized by this preparation, are `publish figurestead 0.9.0a8 to testpypi`, then `publish figurestead 0.9.0a8 to pypi`. `expected_commit` is that accepted merge, not the producing commit alone. There is no npm confirmation. `latest` must remain alpha.1. The proposed tag `v0.9.0-python-alpha.8` is not created by this preparation. Do not dispatch, tag, or deploy Pages from this candidate.
+
+## Published a7 / alpha.8 — exact reviewed candidate preserved
+
+The accepted producing commit is `9afd3a08badf7bd3850008f1542829f03384b87a`; retaining merge `6099ab719bab5ab8cdaea06777268cec18c38e84` preserves the exact wheel, sdist and npm archive, checksums and [source-input ledger](reviews/0.9.0a7-web-alpha.8.json). The [preparation notes](notes/0.9.0a7-web-alpha.8.md) and package-embedded READMEs remain immutable preparation-time records, not retroactive postpublication descriptions. Those bytes were not produced by the a8 candidate.
+
+The exact reviewed bytes were published without rebuilding:
+
+- [TestPyPI workflow](https://github.com/CharlesMish/figurestead/actions/runs/45926983382)
+- [PyPI workflow](https://github.com/CharlesMish/figurestead/actions/runs/45928610179)
+- [npm workflow](https://github.com/CharlesMish/figurestead/actions/runs/45928919912)
+
+npm `alpha` points to alpha.8; `latest` remains alpha.1. The retained browser tarball stays `figurestead-web-0.9.0-alpha.8.tgz`, 108701 bytes, sha256 `1236ad8cfead12db6d979b8505cdd70fb80d6554faf974a2ae224248c5eb6113`. The retained Python wheel is 107255 bytes, sha256 `469691b5fd6ea617c9ad99fcb1824de24200ec2adc3f6868304bbae8ea548229`. The retained sdist is 483814 bytes, sha256 `07c46905e271d5feae39a151c773437c6d9d8aacef633320994b66193866e1d5`.
 
 ## Published a6 / alpha.7 — exact reviewed candidate preserved
 
@@ -24,7 +36,7 @@ The exact reviewed bytes were published without rebuilding; each stage verified 
 - [PyPI workflow](https://github.com/CharlesMish/figurestead/actions/runs/39905659408)
 - [npm workflow](https://github.com/CharlesMish/figurestead/actions/runs/39905884506)
 
-npm `alpha` points to alpha.7; `latest` remains alpha.1. npm public readback converged on the final bounded attempt, after a single successful publish command. Recheck registry state before any future publication; these versioned bytes must never be republished or replaced. Retained artifact verifiers may be run read-only against their original source/ledger authority. Website publication is separate.
+At that publication, npm `alpha` pointed to alpha.7; `latest` remained alpha.1. npm public readback converged on the final bounded attempt, after a single successful publish command. Recheck registry state before any future publication; these versioned bytes must never be republished or replaced. Retained artifact verifiers may be run read-only against their original source/ledger authority. Website publication is separate.
 
 ## Published a5 / alpha.6 — corrected candidate preserved
 

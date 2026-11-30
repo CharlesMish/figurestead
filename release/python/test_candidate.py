@@ -68,6 +68,10 @@ class HistoricalA6Integrity(CandidateIntegrity):
     version = '0.9.0a6'
 
 
+class HistoricalA7Integrity(CandidateIntegrity):
+    version = '0.9.0a7'
+
+
 class SourceInventory(unittest.TestCase):
     version = '0.9.0a3'
     def setUp(self):
@@ -154,14 +158,25 @@ class HistoricalA6SourceInventory(HistoricalA5SourceInventory):
         })
 
 
-class CurrentSourceInventory(HistoricalA6SourceInventory):
-    version = VERSION
+class HistoricalA7SourceInventory(HistoricalA6SourceInventory):
+    version = '0.9.0a7'
 
     def test_new_docs_are_bound_without_redefining_a6(self):
         previous = source_inputs(self.root, '0.9.0a6')
-        current = source_inputs(self.root, VERSION)
+        current = source_inputs(self.root, '0.9.0a7')
         self.assertEqual(set(current) - set(previous), {
             'docs/browser-axis-ticks.md', 'release/notes/0.9.0a7-web-alpha.8.md',
+        })
+
+
+class CurrentSourceInventory(HistoricalA7SourceInventory):
+    version = VERSION
+
+    def test_new_docs_are_bound_without_redefining_a7(self):
+        previous = source_inputs(self.root, '0.9.0a7')
+        current = source_inputs(self.root, VERSION)
+        self.assertEqual(set(current) - set(previous), {
+            'docs/python-plotting.md', 'release/notes/0.9.0a8.md',
         })
 
 

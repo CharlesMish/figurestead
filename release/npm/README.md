@@ -4,13 +4,15 @@ This directory defines the retained-candidate lifecycle for
 `@figurestead/web`. It began after `0.9.0-alpha.1`; it does not claim that the
 already-published first alpha used this repaired process.
 
-## Unpublished alpha.8 preparation
+## Published alpha.8 (2026-11-26 America/Chicago)
 
-`0.9.0-alpha.8` is an unpublished candidate prepared from protected main `a702efa5376572fdecd6236abe588659e6b09c74`. This tarball carries PR #67's tick-label correction and PR #69's SVG legend glyphs. The coordinated Python `0.9.0a7` candidate carries PR #68 and PR #70. The retained tarball, when present under `0.9.0-alpha.8`, is the only publishable browser archive for that version. npm `alpha` still points at alpha.7 and `latest` remains alpha.1. See [candidate notes](../notes/0.9.0a7-web-alpha.8.md). Do not dispatch publication from this preparation.
+`@figurestead/web@0.9.0-alpha.8` is public from the exact retained archive under `0.9.0-alpha.8`, at protected-main commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). The tarball is 108701 bytes, sha256 `1236ad8cfead12db6d979b8505cdd70fb80d6554faf974a2ae224248c5eb6113`. It carries PR #67's tick-label correction and PR #69's SVG legend glyphs. The coordinated Python `0.9.0a7` release carries PR #68 and PR #70. npm `alpha` points at alpha.8 and `latest` remains alpha.1. The [preparation notes](../notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record.
 
-## Current published alpha.7 (2026-10-23 America/Chicago)
+[Publication run 45928919912](https://github.com/CharlesMish/figurestead/actions/runs/45928919912) succeeded. The Python 0.9.0a8 candidate does not rebuild, replace, or represent this tarball. Do not dispatch another npm publication for alpha.8.
 
-`@figurestead/web@0.9.0-alpha.7` is public from the exact independently reviewed retained archive under `0.9.0-alpha.7`, at accepted protected-main commit `7d5d959ad9c4387c445a6b34a8b67a18505ed477` (PR #65). npm `alpha` points to alpha.7 and `latest` remains alpha.1. The [coordinated GitHub release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.7) records the reviewed download hash and source bindings.
+## Historical published alpha.7 (2026-10-23 America/Chicago)
+
+`@figurestead/web@0.9.0-alpha.7` is public from the exact independently reviewed retained archive under `0.9.0-alpha.7`, at accepted protected-main commit `7d5d959ad9c4387c445a6b34a8b67a18505ed477` (PR #65). At publication, npm `alpha` pointed to alpha.7 and `latest` remained alpha.1. The [coordinated GitHub release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.7) records the reviewed download hash and source bindings.
 
 [Publication run 39905884506](https://github.com/CharlesMish/figurestead/actions/runs/39905884506) succeeded. Its registry readback converged on the last bounded attempt, with only one publish command. Public bytes, integrity, provenance and consumers were verified. Historical candidate archives and package-embedded preparation README bytes remain unchanged.
 
