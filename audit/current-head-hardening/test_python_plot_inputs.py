@@ -981,6 +981,60 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(ax.get_ylim(), (10, 12))
         plt.close(fig)
 
+    def test_ecdf_rejects_inexact_binary64_before_axes(self) -> None:
+        q = 2**53
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+            len(owned.collections), len(owned.patches), owned.get_title(),
+        )
+        rejected = (
+            lambda: ecdf(np.array([q, q + 1], dtype=np.int64), ax=owned),
+            lambda: ecdf([[q], [q + 1]], ax=owned),
+            lambda: ecdf([q + 1], ax=owned),
+            lambda: ecdf(np.array([q + 1], dtype=np.int64), ax=owned),
+            lambda: ecdf([np.int64(q + 1), 1.0], ax=owned),
+        )
+        for invoke in rejected:
+            with self.subTest(invoke=invoke):
+                self.assert_rejected_before_allocation(
+                    invoke, r"ecdf\.values.*must convert exactly to a finite binary64 plotting coordinate")
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), [line.get_xydata().tolist() for line in owned.lines],
+                len(owned.collections), len(owned.patches), owned.get_title(),
+            ),
+            before,
+        )
+        plt.close(fig)
+
+        admitted, admitted_ax = ecdf(np.array([q, q + 2], dtype=np.int64))
+        np.testing.assert_allclose(admitted_ax.lines[0].ecdf_jumps_x, [q, q + 2])
+        np.testing.assert_allclose(admitted_ax.lines[0].ecdf_jumps_f, [0.5, 1.0])
+        self.assertEqual(admitted_ax.lines[0].ecdf_sample_size, 2)
+        self.assertEqual(len(np.unique(admitted_ax.lines[0].ecdf_jumps_x)), 2)
+        plt.close(admitted)
+
+        separate, separate_ax = ecdf([[q], [q + 2]])
+        np.testing.assert_allclose(separate_ax.lines[0].ecdf_jumps_x, [q])
+        np.testing.assert_allclose(separate_ax.lines[1].ecdf_jumps_x, [q + 2])
+        self.assertEqual(float(separate_ax.lines[0].ecdf_vertices[-1, 0]), float(q + 2))
+        self.assertEqual(float(separate_ax.lines[0].ecdf_vertices[-1, 1]), 1.0)
+        self.assertEqual(float(separate_ax.lines[1].ecdf_vertices[0, 0]), float(q))
+        self.assertEqual(float(separate_ax.lines[1].ecdf_vertices[0, 1]), 0.0)
+        plt.close(separate)
+
+        wide, wide_ax = ecdf(np.array([2**63], dtype=np.uint64))
+        self.assertEqual(float(wide_ax.lines[0].ecdf_jumps_x[0]), float(2**63))
+        self.assertEqual(float(wide_ax.lines[0].ecdf_jumps_f[0]), 1.0)
+        self.assertEqual(wide_ax.lines[0].ecdf_sample_size, 1)
+        plt.close(wide)
+
     def test_ecdf_rejects_invalid_data_and_metadata_before_axes(self) -> None:
         fig, owned = plt.subplots()
         owned.plot([0, 1], [0, 1], color="black")
@@ -1161,6 +1215,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 72:
-        raise SystemExit(f"expected exactly 72 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 73:
+        raise SystemExit(f"expected exactly 73 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

@@ -24,7 +24,13 @@ from .core import (
     style_legend,
 )
 from ._sequential import sequential_colormap
-from ._ecdf import EcdfStep, EcdfStepLegend, ecdf_vertices
+from ._ecdf import (
+    EcdfStep,
+    EcdfStepLegend,
+    ecdf_vertices,
+    exact_coordinate_array,
+    require_exact_binary64_inputs,
+)
 from ._histogram_legend import histogram_legend
 from ._legend import authored_label, legend_entries
 from ._line_identity import IdentityLine, IdentityLegend, LINE_IDENTITIES, line_marker_indices
@@ -177,8 +183,10 @@ def _distribution_datasets(values, *, path: str) -> list[np.ndarray]:
 
     A flat numeric sequence is one dataset. A nested sequence contains one
     one-dimensional dataset per entry. A two-dimensional array uses each row.
-    Histogram and the empirical CDF share this admission; ``path`` is only the
-    error prefix.
+    Histogram and the empirical CDF share this structural admission; ``path``
+    is only the error prefix. The empirical CDF then requires every original
+    scalar to be an exact finite binary64 coordinate. That narrower check does
+    not change histogram admission.
     """
     if isinstance(values, (list, tuple)):
         if not values:
@@ -1221,9 +1229,13 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
          spec=None, theme="slipware", profile="deep_scope", ax=None):
     """Draw a right-continuous empirical CDF of one or more finite datasets.
 
-    Admission matches ``histogram``: a flat numeric sequence is one dataset, a
-    nested sequence contains independently sized one-dimensional datasets, and
-    a two-dimensional array uses each row. Every observation contributes.
+    Structural admission matches ``histogram``: a flat numeric sequence is one
+    dataset, a nested sequence contains independently sized one-dimensional
+    datasets, and a two-dimensional array uses each row. Every supplied x
+    value must also convert exactly to a finite binary64 plotting coordinate.
+    ``2**53 + 1`` is rejected. Exactly representable large integers stay
+    admitted. Original scalars are checked before a mixed list is coerced and
+    before pooled endpoints are computed. Every observation contributes.
     Tied values share one jump of size ``count / n``, where ``n`` is that
     dataset's own sample size. ``[1, 1, 3, 6]`` jumps to 0.5 at 1, 0.75 at 3,
     and 1 at 6. ``[4]`` is one full-height jump at 4. ``[4, 4, 4]`` has the
@@ -1247,17 +1259,22 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
     on that stroke.
     """
     datasets = _distribution_datasets(values, path="ecdf.values")
+    require_exact_binary64_inputs(values)
     labels = ([f"series {index + 1}" for index in range(len(datasets))]
               if labels is None else _metadata(labels, path="ecdf.labels", expected=len(datasets)))
     slots, linestyles = _ecdf_identity(len(datasets), series_slots, series_keys, line_styles)
     spec = spec or PlotSpec("Empirical CDF")
     drawing = spec if spec.ylabel != "" else replace(spec, ylabel=_ECDF_Y_LABEL)
     theme, profile = resolve(theme, profile)
-    left = min(float(np.min(data)) for data in datasets)
-    right = max(float(np.max(data)) for data in datasets)
+    try:
+        rows = [exact_coordinate_array(data) for data in datasets]
+    except ValueError as exc:
+        raise _input_error("ecdf.values", str(exc)) from exc
+    left = min(float(np.min(row)) for row in rows)
+    right = max(float(np.max(row)) for row in rows)
     fig, ax = ensure_axes(ax, note=bool(drawing.note))
     style_axes(ax, theme, profile, drawing)
-    for data, label, slot, linestyle in zip(datasets, labels, slots, linestyles):
+    for data, label, slot, linestyle in zip(rows, labels, slots, linestyles):
         vertices, jumps_x, jumps_f = ecdf_vertices(data, left, right)
         color = theme.series[slot % len(theme.series)]
         step = EcdfStep(
