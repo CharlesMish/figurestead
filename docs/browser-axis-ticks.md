@@ -1,7 +1,7 @@
 # Browser numeric and UTC axis ticks
 
-Begins with the unpublished browser `0.9.0-alpha.8` candidate. Published
-alpha.7 packages and their historical outputs remain unchanged.
+Published in browser `0.9.0-alpha.8`. Published alpha.7 packages and their
+historical outputs remain unchanged. Python 0.9.0a8 does not replace this package.
 
 The candidate resolves numeric tick labels as a set before measuring or
 painting them. Precision starts from tick spacing and increases until each label

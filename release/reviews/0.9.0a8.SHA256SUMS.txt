@@ -1,0 +1,2 @@
+64a7677815598e1e637dfc5fa353dcf1471493678e71a17f1362da40cc38fb77  figurestead-0.9.0a8-py3-none-any.whl
+d3b2d4a3f6976c9a00b2fccbcd13ec190cf5b8f944c5d6e76959604ee2314451  figurestead-0.9.0a8.tar.gz

@@ -1346,20 +1346,16 @@ class PythonPlotInputRegression(unittest.TestCase):
             text = path.read_text()
             collapsed = " ".join(text.split())
             with self.subTest(path=path.name):
-                self.assertIn("unreleased and available from candidate source", collapsed)
-                self.assertIn("not in published", collapsed)
-                self.assertIn("0.9.0a6", collapsed)
-                self.assertIn("0.9.0a7", collapsed)
+                self.assertIn("unpublished", collapsed)
+                self.assertIn("0.9.0a8", collapsed)
+                self.assertIn("published 0.9.0a7", collapsed)
                 self.assertRegex(collapsed, r"ecdf|Empirical CDF|empirical CDF")
-                self.assertNotRegex(collapsed, r"New in the a7 candidate:[^.]*ecdf")
+                self.assertNotRegex(collapsed, r"published Python 0\.9\.0a7 includes[^.]*ecdf")
                 self.assertNotRegex(collapsed, r"New in published a6[^.]*ecdf")
         readme = (ROOT / "docs" / "package-python.md").read_text()
-        opening = readme.split("## Python 0.9.0a7", 1)[0]
-        self.assertNotIn("ecdf", opening)
-        self.assertNotIn("empirical CDF", opening)
-        candidate = readme.split("New in the a7 candidate:", 1)[1].split("`ecdf(values)` is unreleased", 1)[0]
-        self.assertNotIn("ecdf", candidate)
-        self.assertNotIn("empirical CDF", candidate)
+        published = readme.split("Published in a7:", 1)[1].split("New in this unpublished candidate", 1)[0]
+        self.assertNotIn("ecdf", published)
+        self.assertNotIn("empirical CDF", published)
 
     def test_ecdf_dense_svg_export_keeps_orthogonal_steps(self) -> None:
         import re

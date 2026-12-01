@@ -1,9 +1,9 @@
 # Python plotting reference
 
-This compact reference targets published **figurestead==0.9.0a6** for the five
-published plotters. `ecdf()` below is unreleased and available from candidate
-source. It is not in published figurestead==0.9.0a6 and not in the retained
-0.9.0a7 wheel. Each plotter below returns `(figure, axes)`. Use `save_figure(figure, "figure.png", dpi=150)`
+This compact reference describes the unpublished Python **0.9.0a8** candidate.
+Published **figurestead==0.9.0a7** contains line, scatter, histogram, strip
+summary, and heatmap, without the authoring controls or `ecdf()` below.
+Each plotter below returns `(figure, axes)`. Use `save_figure(figure, "figure.png", dpi=150)`
 from `figurestead` for a transactional single-path export, or Matplotlib's
 `figure.savefig("figure.svg")` for its direct-write behavior. Start with [installation](getting-started.md) and the
 [complete labeled example](../examples/python-labeled-line.py).
@@ -52,9 +52,9 @@ that treatment retains its separate literal-ASCII contract.
 
 ## Plotters
 
-Published figurestead==0.9.0a6 contains line, scatter, histogram, strip summary,
-and heatmap. `ecdf()` is unreleased and available from candidate source. It is
-not in published figurestead==0.9.0a6 and not in the retained 0.9.0a7 wheel.
+Published figurestead==0.9.0a7 contains line, scatter, histogram, strip summary,
+and heatmap. The point-series, histogram, and `ecdf()` controls in this section
+are the unpublished 0.9.0a8 candidate. They are not in published 0.9.0a7.
 All accept `spec=`, `theme="slipware"`, `profile="deep_scope"` and `ax=None`.
 Passing `ax` draws into an existing Matplotlib axes. Choose a
 [theme](theme-selection.md) without changing the data or their meaning.
@@ -66,7 +66,10 @@ Passing `ax` draws into an existing Matplotlib axes. Choose a
 | `histogram(values)` | One finite vector or nested vectors; counts or fractions, and dataset medians | `labels`, `bins=20`, `shared_bins=False`, `stat="count"`; explicit edges already name common intervals |
 | `strip_summary(groups, values)` | One group per finite value; deterministic jitter and group median bars | `series`, `order` (x-axis groups only), `seed=42`; optional `series_slots`, `point_style`, `series_styles`, `draw_order`, and `legend_order` |
 | `heatmap(matrix)` | A nonempty finite 2D matrix; sequential color ramp and colorbar | `xlabels`, `ylabels` must match columns and rows |
-| `ecdf(values)` | Unreleased candidate source: right-continuous empirical CDF of one finite dataset or several independently sized datasets | `labels`, `series_slots`, `series_keys`, `line_styles`; omitted y label is "Cumulative fraction of observations" |
+| `ecdf(values)` | Unpublished 0.9.0a8 candidate: right-continuous empirical CDF of one finite dataset or several independently sized datasets | `labels`, `series_slots`, `series_keys`, `line_styles`; omitted y label is "Cumulative fraction of observations" |
+
+The controls below are unpublished 0.9.0a8 behavior. Omitting each new optional
+argument keeps the published 0.9.0a7 presentation of that plotter.
 
 `scatter` and `strip_summary` accept an optional `series_slots` mapping from
 series keys to nonnegative integer slots. Booleans are not slots. Omitting the
@@ -175,9 +178,8 @@ Median ownership, the inclusive final bin edge, and the exclusion warnings are
 unchanged. Any `stat` other than the strings `count` and `fraction` is rejected
 before axes are created or changed.
 
-`ecdf(values)` is unreleased and available from candidate source. It is not in
-published figurestead==0.9.0a6 and not in the retained 0.9.0a7 wheel. In
-candidate source it is the sixth ordinary Python plotter. Structural dataset
+`ecdf(values)` is the unpublished 0.9.0a8 candidate. It is not in published
+figurestead==0.9.0a7. In that candidate it is the sixth ordinary Python plotter. Structural dataset
 admission matches `histogram()`: a flat numeric sequence is one dataset, a
 nested sequence holds one independently sized one-dimensional dataset per
 entry, and a two-dimensional array uses each row. Every supplied x value must

@@ -1,17 +1,19 @@
 # Figurestead
 
 Experimental scientific figures for Python: line, scatter, histogram,
-strip-summary and heatmap figures with explicit labels and themes.
+strip-summary, heatmap, and empirical CDF figures with explicit labels and themes.
 
-## Python 0.9.0a7
+## Python 0.9.0a8
 
 Requires Python >=3.10, Matplotlib >=3.7, NumPy >=1.24 and Pillow >=10.
 Preparation candidate: the command below is for this version after publication.
-For the currently published release, use Python 0.9.0a6. To review now, install
-the exact retained candidate wheel or sdist. In a fresh virtual environment:
+For the currently published release, use Python 0.9.0a7. The published browser
+package remains `@figurestead/web@0.9.0-alpha.8`; this candidate does not
+replace it. To review now, install the exact retained candidate wheel or sdist.
+In a fresh virtual environment:
 
 ```sh
-python -m pip install figurestead==0.9.0a7
+python -m pip install figurestead==0.9.0a8
 ```
 
 ```python
@@ -32,54 +34,39 @@ output file only after a successful save. Rendering errors propagate and leave
 an existing destination unchanged. For streams or intentionally external SVG
 images, use Matplotlib's `figure.savefig` and manage those outputs directly.
 
-Carried forward from a5: measured note and sample-count placement, warnings when
-explicit histogram edges exclude observations, and optional signatures fitted
-only where there is measured spare space. Callers supplying axes own their margins;
-an insufficient source-note footer raises sizing guidance. See the frozen
-[layout and export contract](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/python-layout-and-comparison.md)
-for the behavior incorporated into this version.
-
-Numeric NaN/infinity category identities reject before string coercion; literal
-string labels remain valid. Appended labeled lines retain truthful accumulated
-legends; anonymous scatter/strip layers do not acquire scientific labels.
-
-New in published a6: opt-in monotone interpolation preserves each interval's
-endpoint bounds; ordinary line drawing limits marker-protection work to nearby
-candidates while preserving marker interiors and continuous authored rhythm.
-The categorical-matrix extension measures all required decorations, including
-rotated labels and the status legend after native colorbar removal. Insufficient
-space raises sizing guidance rather than silently exporting clipped content.
-These repairs do not change observations, normalization, palette values or the
-bounded line-identity profile. Performance gains depend on geometry and density.
-The auxiliary `compile_terminal_scene` rejects unsupported contracts rather than
-silently claiming fidelity; it remains finite-only and is not NaN-gap transport.
-
-New in the a7 candidate: Figurestead-authored legend labels that begin with an
+Published in a7: Figurestead-authored legend labels that begin with an
 underscore, including literal `_nolegend_`, stay eligible for ordinary legends
 and direct-label fallback. Caller-owned Matplotlib artists keep Matplotlib's
 own underscore rules. Ordinary `heatmap()` turns profile gridlines off after
 axis styling so those lines do not cross cell centers. `line()` still draws its
-profile grid. Colormap, normalization, tick locators and the colorbar are
-unchanged. These repairs do not add observations, a new scale, or a browser heatmap.
+profile grid. Those repairs do not add observations, a new scale, or a browser heatmap.
 
-`ecdf(values)` is unreleased and available from candidate source. It is not in
-published Python 0.9.0a6 and not in the retained 0.9.0a7 candidate wheel. Those
-packages have five plotters, and `from figurestead import ecdf` raises
-ImportError. From candidate source it draws a right-continuous empirical CDF of
-one finite dataset or several independently sized datasets. Each supplied x
-value must convert exactly to a finite binary64 plotting coordinate. Each
-dataset is divided by its own sample size. The omitted y-axis label is
-"Cumulative fraction of observations". A non-empty `PlotSpec.ylabel` is kept.
-The stroke is a marker-free orthogonal step, and `render("ecdf", values=...)`
-calls the same plotter. Row labels, `series_slots`, and `series_keys` are
-ordered sequences. `line_styles` remains a keyed mapping.
+New in this unpublished candidate, and absent from published 0.9.0a7:
+
+- `scatter` and `strip_summary` accept optional `series_slots` for persistent
+  point-series color and glyph identity. Omitting the map keeps the previous marks.
+- Optional `point_style` and `series_styles` set marker size, opacity, and
+  glyph without moving coordinates or changing which rows are drawn.
+- Optional `draw_order` and `legend_order` set painting order and legend
+  reading order independently. Omitting either leaves that order unchanged.
+- Histogram `shared_bins=False` remains the default. `shared_bins=True` uses
+  one pooled scalar binning for every dataset. Explicit edges are unchanged.
+- Histogram `stat="count"` remains the default. `stat="fraction"` divides each
+  bin count by the full sample size. It is not a density and not an empirical CDF.
+- `ecdf()` draws a right-continuous empirical CDF. Each dataset is divided by
+  its own sample size. The stroke is a marker-free orthogonal step.
+  `render("ecdf", values=...)` calls the same plotter.
+
+The [plotting reference](python-plotting.md) and
+[candidate notes](../release/notes/0.9.0a8.md) in this source distribution
+state the contracts and the limits. Published 0.9.0a7 remains five plotters.
 
 Inspect exports at their intended size. Shared Python/browser semantics do not
 imply identical pixels or matching renderer coverage. Reference themes have a
 bounded three-series line designation, not universal accessibility or physical
 print qualification.
 
-[Line behavior and limits](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/line-series-semantics.md)
+[Line behavior and limits](https://github.com/CharlesMish/figurestead/blob/41ba0793d8d8c07ecb00dee9fa1c075cff596a55/docs/line-series-semantics.md)
 · [Source](https://github.com/CharlesMish/figurestead)
 · [Issue tracker](https://github.com/CharlesMish/figurestead/issues)
 

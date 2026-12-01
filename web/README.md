@@ -1,16 +1,15 @@
 # @figurestead/web experimental public alpha
 
-Preparation candidate `0.9.0-alpha.8`. Framework-free scientific figures for the browser,
+Published package `0.9.0-alpha.8`. Framework-free scientific figures for the browser,
 with Canvas and standalone SVG output. Requires Node >=22.22.0;
 repository/release tooling uses patched Node 24.22.1 with bundled npm 11.19.1.
 The Node 22 consumer check uses 22.23.4 / npm 10.9.9; the public engine floor
 remains >=22.22.0. Prefer a maintained, security-patched Node release.
 
-The commands below name this candidate. It is not published. For the current
-public package, install `@figurestead/web@0.9.0-alpha.7`; npm `alpha` points
-there, while `latest` intentionally remains alpha.1. To review this candidate,
-install the exact retained tarball. Historical packed READMEs may retain
-preparation-time wording.
+The commands below name the published package. npm `alpha` points at
+`0.9.0-alpha.8`, while `latest` intentionally remains alpha.1. Python
+`0.9.0a8` is a separate unpublished candidate and does not replace this
+package. Historical packed READMEs may retain preparation-time wording.
 
 ```sh
 npm install --save-exact @figurestead/web@0.9.0-alpha.8
