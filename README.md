@@ -2,19 +2,17 @@
 
 Figurestead is an experimental scientific figure system with Python and framework-free browser surfaces. It shares figure-contract and theme semantics across runtimes while keeping scientific output deterministic and inspectable.
 
-Published November 26, 2026 (America/Chicago): Python `figurestead==0.9.0a7` and browser `@figurestead/web@0.9.0-alpha.8` ([alpha.8 release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8)). The package counters are independent. npm `alpha` points to alpha.8; `latest` intentionally remains alpha.1. The [retained release records](release/README.md) bind these exact published artifacts to protected-main release commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71).
+Published Python `figurestead==0.9.0a8` and browser `@figurestead/web@0.9.0-alpha.8`. Python reached [TestPyPI](https://github.com/CharlesMish/figurestead/actions/runs/46563281658) and [PyPI](https://github.com/CharlesMish/figurestead/actions/runs/46564042788) on November 30, 2026 (America/Chicago). The [Python prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) was published December 1, 2026 (America/Chicago) at protected-main commit `8342cf4d23bbd8e38066b35274e030e02da19b4b`. The browser package remains the November 26, 2026 publication ([alpha.8 release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) at `6099ab719bab5ab8cdaea06777268cec18c38e84`). The package counters are independent. npm `alpha` points to alpha.8; `latest` intentionally remains alpha.1. The retained browser tarball and the Python 0.9.0a7 archives were not produced by this Python release. The [retained release records](release/README.md) keep those bytes separate.
 
-## Current published release: a7 / alpha.8
+## Current published Python: 0.9.0a8
 
-This alpha ships PR #67's truthful browser numeric and UTC tick labels, PR #68's literal Python legend labels, PR #69's SVG point-series legend glyphs, and PR #70's heatmap profile-grid suppression. These preserve source observations and the existing schema/API. Read the [published release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) and [current-source documentation](docs/README.md). The original [preparation notes](release/notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record.
+This release adds the accepted point-series, histogram, and empirical-CDF controls from PRs #73 through #78. `scatter` and `strip_summary` accept optional `series_slots`, `point_style`, `series_styles`, `draw_order`, and `legend_order`. `histogram` accepts optional `shared_bins` and `stat="fraction"`. `ecdf()` is the sixth ordinary Python plotter. Omitting each new optional argument keeps the published 0.9.0a7 presentation of that plotter. There is no browser empirical CDF. Read the [Python prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) and the [plotting reference](docs/python-plotting.md). The original [preparation notes](release/notes/0.9.0a8.md) remain a preparation-time record.
+
+## Browser package remains 0.9.0-alpha.8
+
+The browser package ships PR #67's truthful numeric and UTC tick labels and PR #69's SVG point-series legend glyphs. Published Python 0.9.0a7, the Python package coordinated with that browser release, ships PR #68's literal legend labels and PR #70's heatmap profile-grid suppression. These preserve source observations and the existing schema/API. Read the [browser prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) and [current-source documentation](docs/README.md). The original [preparation notes](release/notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record. The retained browser tarball stays bound to `6099ab719bab5ab8cdaea06777268cec18c38e84` and is not Python 0.9.0a8 output.
 
 PR #66 reconciled living publication documentation after a6/alpha.7. It did not add a package capability. Historical a6/alpha.7 artifacts, gallery generations and original preparation records remain version-bound. No new universal contrast, accessibility, print or high-series identity qualification is claimed.
-
-## Preparation candidate: Python 0.9.0a8
-
-The unpublished Python candidate incorporates the accepted work already on protected main `41ba0793d8d8c07ecb00dee9fa1c075cff596a55`: PR #73 persistent point-series identities, PR #74 plot-wide and per-series marker presentation, PR #75 independent drawing and legend order, PR #76 opt-in shared histogram bins, PR #77 full-sample fraction histograms, and PR #78 empirical cumulative distributions. See the [candidate changes and limits](release/notes/0.9.0a8.md). There is no new npm release. `@figurestead/web@0.9.0-alpha.8` stays the published browser package, and its retained tarball stays bound to `6099ab719bab5ab8cdaea06777268cec18c38e84`.
-
-Candidate bytes require independent exact-artifact review and separate publication authorization. The public installs below remain **a7 / alpha.8**. Historical releases, images and source ledgers retain their original authority. The proposed tag `v0.9.0-python-alpha.8` has not been created.
 
 ## Start here
 
@@ -26,7 +24,7 @@ checks, and the Python/browser capability boundary.
 ### Python
 
 ```bash
-python -m pip install figurestead==0.9.0a7
+python -m pip install figurestead==0.9.0a8
 python -c "from importlib.metadata import version; print(version('figurestead'))"
 ```
 
@@ -57,7 +55,7 @@ npm install --save-exact @figurestead/web@0.9.0-alpha.8
 npm ls @figurestead/web
 ```
 
-Requires Node >=22.22.0. Follow the [installed-package first figure](https://github.com/CharlesMish/figurestead/blob/7b9482a939da77bfc0d256682707ef03ee02332a/web/README.md#first-figure)
+Requires Node >=22.22.0. Follow the [installed-package first figure](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/web/README.md#first-figure)
 for the complete `index.html`, `main.js`, and Vite command. The package exports
 `createFigurestead`; rendering requires a complete normalized figure contract.
 The [repository example](examples/browser-first-success/) is a separate source-development route.
@@ -87,7 +85,7 @@ See [line semantics and limits](docs/line-series-semantics.md). These features a
 
 ## Retained a4 / alpha.5 gallery
 
-[Browse six a4/alpha.5 examples](https://charlesmish.github.io/figurestead/#published-gallery) or [run their exact source](examples/published-gallery/README.md). These version-bound examples remain a4/alpha.5 output, not fresh renders of a7/alpha.8 or the unpublished Python 0.9.0a8 candidate.
+[Browse six a4/alpha.5 examples](https://charlesmish.github.io/figurestead/#published-gallery) or [run their exact source](examples/published-gallery/README.md). These version-bound examples remain a4/alpha.5 output, not fresh renders of a7/alpha.8 or Python 0.9.0a8.
 
 ## Figurestead at a glance
 

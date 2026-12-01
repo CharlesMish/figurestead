@@ -8,7 +8,7 @@ already-published first alpha used this repaired process.
 
 `@figurestead/web@0.9.0-alpha.8` is public from the exact retained archive under `0.9.0-alpha.8`, at protected-main commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). The tarball is 108701 bytes, sha256 `1236ad8cfead12db6d979b8505cdd70fb80d6554faf974a2ae224248c5eb6113`. It carries PR #67's tick-label correction and PR #69's SVG legend glyphs. The coordinated Python `0.9.0a7` release carries PR #68 and PR #70. npm `alpha` points at alpha.8 and `latest` remains alpha.1. The [preparation notes](../notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record.
 
-[Publication run 45928919912](https://github.com/CharlesMish/figurestead/actions/runs/45928919912) succeeded. The Python 0.9.0a8 candidate does not rebuild, replace, or represent this tarball. Do not dispatch another npm publication for alpha.8.
+[Publication run 45928919912](https://github.com/CharlesMish/figurestead/actions/runs/45928919912) succeeded. The later Python 0.9.0a8 publication does not rebuild, replace, or represent this tarball. Do not dispatch another npm publication for alpha.8.
 
 ## Historical published alpha.7 (2026-10-23 America/Chicago)
 

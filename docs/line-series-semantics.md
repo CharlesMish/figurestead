@@ -22,7 +22,11 @@ for attribution. Leading underscores no longer silently remove those entries
 from ordinary legends or direct-label export fallbacks. This also applies to
 authored scatter/strip categories and extension legend handles; it does not add
 persistent slots to those families. Histogram's paired median legend retains
-its existing literal labels.
+its existing literal labels. Published Python 0.9.0a8 later adds optional
+`series_slots`, `point_style`, `series_styles`, `draw_order`, and
+`legend_order` on `scatter` and `strip_summary`. See the
+[plotting reference](python-plotting.md). That addition is not part of the a7
+correction. There is no browser empirical CDF.
 
 Genuinely anonymous scatter/strip series remain excluded. Fresh single-series
 calls retain their existing no-legend behavior, while appended line calls count

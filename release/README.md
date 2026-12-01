@@ -4,19 +4,24 @@ Python artifacts and npm candidates use separate retained-byte
 lifecycles. See [`npm/README.md`](npm/README.md) for the npm
 candidate process; no original npm `0.9.0-alpha.1` candidate is present here.
 
-Current published versions: Python `0.9.0a7` and browser `0.9.0-alpha.8`, published November 26, 2026 (America/Chicago) at protected-main release commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). [Current onboarding](../docs/getting-started.md) and the [completed GitHub prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) identify the installable packages.
+Current published versions: Python `0.9.0a8`, published to TestPyPI and PyPI on November 30, 2026 (America/Chicago) and recorded by [prerelease `v0.9.0-python-alpha.8`](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) on December 1, 2026 (America/Chicago) at `8342cf4d23bbd8e38066b35274e030e02da19b4b` (PR #79); browser `0.9.0-alpha.8`, published November 26, 2026 (America/Chicago) at `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). [Current onboarding](../docs/getting-started.md) identifies the installable packages. npm `alpha` remains alpha.8 and `latest` remains alpha.1.
 
-## Unpublished Python 0.9.0a8 preparation
+## Published Python 0.9.0a8 — exact reviewed bytes preserved
 
-The new candidate incorporates accepted PRs #73, #74, #75, #76, #77 and #78 on protected main `41ba0793d8d8c07ecb00dee9fa1c075cff596a55`. See [scope and compatibility](notes/0.9.0a8.md). The producing commit freezes package inputs; the retaining commit adds the exact wheel and sdist, strict checksums and the Python source binding. No npm tarball is produced. Historical archives are not rebuilt. The preparation record is `release/reviews/0.9.0a8.json`.
+The accepted producing commit is `2b6c138b2a1d0806d16984645cf300272bdc4d71`; retaining commit `3d2067fb61bf0607227c8de45e300bb6b08e9c2b` preserves the exact wheel and sdist, checksums and [source-input ledger](reviews/0.9.0a8.json). Published tag `v0.9.0-python-alpha.8` points at merge `8342cf4d23bbd8e38066b35274e030e02da19b4b`. The [preparation notes](notes/0.9.0a8.md) remain a preparation-time record, not a retroactive postpublication description. No npm tarball was produced. The retained a7 wheel, a7 sdist, and alpha.8 browser tarball were not rebuilt and are not 0.9.0a8 output.
 
-Verify `python release/python/verify_candidate.py --version 0.9.0a8` and the publication guard tests. Also keep `verify_candidate.py --version 0.9.0a7`. Use `--check-source` only with the producing inputs or authenticated disposable source fixtures. Ordinary CI verifies frozen authority, not equality with arbitrary future main. The a8 ledger additionally binds the Python plotting reference and the a8 notes without redefining previous inventories.
+The exact reviewed bytes were published without rebuilding:
 
-After independent acceptance and merge, a separate owner authorization is required for protected-main dispatch. Intended Python confirmations, not authorized by this preparation, are `publish figurestead 0.9.0a8 to testpypi`, then `publish figurestead 0.9.0a8 to pypi`. `expected_commit` is that accepted merge, not the producing commit alone. There is no npm confirmation. `latest` must remain alpha.1. The proposed tag `v0.9.0-python-alpha.8` is not created by this preparation. Do not dispatch, tag, or deploy Pages from this candidate.
+- [TestPyPI workflow](https://github.com/CharlesMish/figurestead/actions/runs/46563281658)
+- [PyPI workflow](https://github.com/CharlesMish/figurestead/actions/runs/46564042788)
+
+The wheel is 121564 bytes, sha256 `64a7677815598e1e637dfc5fa353dcf1471493678e71a17f1362da40cc38fb77`. The sdist is 504599 bytes, sha256 `d3b2d4a3f6976c9a00b2fccbcd13ec190cf5b8f944c5d6e76959604ee2314451`. Verify `python release/python/verify_candidate.py --version 0.9.0a8`. Also keep `verify_candidate.py --version 0.9.0a7`. Use `--check-source` only with the producing inputs or authenticated disposable source fixtures. Ordinary CI verifies frozen authority, not equality with arbitrary future main. The a8 ledger binds the Python plotting reference and the a8 notes without redefining previous inventories.
+
+There is no browser empirical CDF. `v0.9.0-alpha.8` stays at `6099ab719bab5ab8cdaea06777268cec18c38e84`. Do not dispatch another publication for 0.9.0a8, and do not deploy Pages from this record.
 
 ## Published a7 / alpha.8 — exact reviewed candidate preserved
 
-The accepted producing commit is `9afd3a08badf7bd3850008f1542829f03384b87a`; retaining merge `6099ab719bab5ab8cdaea06777268cec18c38e84` preserves the exact wheel, sdist and npm archive, checksums and [source-input ledger](reviews/0.9.0a7-web-alpha.8.json). The [preparation notes](notes/0.9.0a7-web-alpha.8.md) and package-embedded READMEs remain immutable preparation-time records, not retroactive postpublication descriptions. Those bytes were not produced by the a8 candidate.
+The accepted producing commit is `9afd3a08badf7bd3850008f1542829f03384b87a`; retaining merge `6099ab719bab5ab8cdaea06777268cec18c38e84` preserves the exact wheel, sdist and npm archive, checksums and [source-input ledger](reviews/0.9.0a7-web-alpha.8.json). The [preparation notes](notes/0.9.0a7-web-alpha.8.md) and package-embedded READMEs remain immutable preparation-time records, not retroactive postpublication descriptions. Those bytes were not produced by Python 0.9.0a8.
 
 The exact reviewed bytes were published without rebuilding:
 

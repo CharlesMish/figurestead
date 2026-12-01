@@ -1335,25 +1335,31 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(float(ax.lines[1].ecdf_jumps_x[0]), 10.0)
         plt.close(fig)
 
-    def test_ecdf_docs_do_not_attribute_it_to_published_packages(self) -> None:
+    def test_ecdf_docs_attribute_it_to_published_python_a8(self) -> None:
         files = (
             ROOT / "docs" / "package-python.md",
             ROOT / "docs" / "python-plotting.md",
             ROOT / "docs" / "getting-started.md",
             ROOT / "docs" / "README.md",
         )
+        names = (
+            "series_slots", "point_style", "series_styles", "draw_order",
+            "legend_order", "shared_bins", 'stat="fraction"', "ecdf",
+        )
         for path in files:
             text = path.read_text()
             collapsed = " ".join(text.split())
             with self.subTest(path=path.name):
-                self.assertIn("unpublished", collapsed)
                 self.assertIn("0.9.0a8", collapsed)
                 self.assertIn("published 0.9.0a7", collapsed)
-                self.assertRegex(collapsed, r"ecdf|Empirical CDF|empirical CDF")
+                self.assertIn("There is no browser empirical CDF.", collapsed)
+                self.assertNotRegex(collapsed, r"unpublished[^.]{0,80}0\.9\.0a8|0\.9\.0a8[^.]{0,80}unpublished")
                 self.assertNotRegex(collapsed, r"published Python 0\.9\.0a7 includes[^.]*ecdf")
                 self.assertNotRegex(collapsed, r"New in published a6[^.]*ecdf")
+                for name in names:
+                    self.assertIn(name, collapsed)
         readme = (ROOT / "docs" / "package-python.md").read_text()
-        published = readme.split("Published in a7:", 1)[1].split("New in this unpublished candidate", 1)[0]
+        published = readme.split("Published in a7:", 1)[1].split("New in published 0.9.0a8", 1)[0]
         self.assertNotIn("ecdf", published)
         self.assertNotIn("empirical CDF", published)
 
