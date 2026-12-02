@@ -1,24 +1,30 @@
 # Getting started with the published packages
 
-Release snapshot: **2026-11-26 (America/Chicago)**. Figurestead is an experimental scientific
+Release snapshot: **Python 0.9.0a8, December 1, 2026 (America/Chicago)**; browser
+**0.9.0-alpha.8, November 26, 2026 (America/Chicago)**. Figurestead is an experimental scientific
 figure system. Start with Python for a static figure or report; use the browser
 package for a Canvas page or browser integration.
 
 | Surface | Exact package | Consumer runtime |
 | --- | --- | --- |
-| Python | `figurestead==0.9.0a7` | Python >=3.10 |
+| Python | `figurestead==0.9.0a8` | Python >=3.10 |
 | Browser | `@figurestead/web@0.9.0-alpha.8` | Node >=22.22.0 |
 
-The [alpha.8 release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8)
-records publication at `6099ab719bab5ab8cdaea06777268cec18c38e84` and links the
-verification runs. The Python and browser alpha counters are independent.
+The [Python prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8)
+records publication at `8342cf4d23bbd8e38066b35274e030e02da19b4b`.
+[TestPyPI](https://github.com/CharlesMish/figurestead/actions/runs/46563281658) and
+[PyPI](https://github.com/CharlesMish/figurestead/actions/runs/46564042788) completed
+on November 30, 2026 (America/Chicago). The
+[browser prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8)
+remains at `6099ab719bab5ab8cdaea06777268cec18c38e84`. The Python and browser alpha counters are independent.
 npm `alpha` currently follows alpha.8; `latest` remains alpha.1. Exact versions
-select this release explicitly. Preserve your dependency lockfile or environment
+select these releases explicitly. Preserve your dependency lockfile or environment
 record as well; the package pin alone does not fix every dependency version.
 
-Python `0.9.0a8` is an unpublished candidate. It is not the install on this
-page. Its point-series controls, shared and fraction histograms, and `ecdf()`
-are absent from published 0.9.0a7.
+Published Python 0.9.0a8 includes optional `series_slots`, `point_style`,
+`series_styles`, `draw_order`, and `legend_order` on `scatter` and
+`strip_summary`; histogram `shared_bins` and `stat="fraction"`; and `ecdf()`.
+Those controls are absent from published 0.9.0a7. There is no browser empirical CDF.
 
 ## First Python figure
 
@@ -42,11 +48,11 @@ py -3 -m venv .venv
 Use `.venv\Scripts\python.exe` in place of `python` below; activation is optional.
 
 ```sh
-python -m pip install figurestead==0.9.0a7
+python -m pip install figurestead==0.9.0a8
 python -c "from importlib.metadata import version; print(version('figurestead'))"
 ```
 
-The version check should print `0.9.0a7`. Save this as `first_figure.py`:
+The version check should print `0.9.0a8`. Save this as `first_figure.py`:
 
 ```python
 from figurestead import line
@@ -74,12 +80,12 @@ series and axis units, copy [python-labeled-line.py](../examples/python-labeled-
 into the same consumer directory and run `python python-labeled-line.py`. It uses
 only the published a5 API and writes both PNG and SVG. See [theme selection](theme-selection.md)
 and the [plotting reference](python-plotting.md) for the next step. Empirical
-CDF (`ecdf`) and the newer point-series and histogram controls are the
-unpublished Python 0.9.0a8 candidate. They are not in published 0.9.0a7.
+CDF (`ecdf`) and the newer point-series and histogram controls are published
+in Python 0.9.0a8. They are absent from published 0.9.0a7. There is no browser empirical CDF.
 
 ## First browser figure
 
-In a fresh project, follow the [complete installed-package example](https://github.com/CharlesMish/figurestead/blob/7b9482a939da77bfc0d256682707ef03ee02332a/web/README.md#first-figure).
+In a fresh project, follow the [complete installed-package example](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/web/README.md#first-figure).
 It supplies both files and the Vite start command and needs no repository clone.
 Check `node --version` before installation. After installation, confirm:
 
@@ -94,9 +100,11 @@ plotter's short argument list is not a browser API.
 
 ## What to expect across surfaces
 
-- Published Python plotters are line, scatter, histogram, strip summary, and
-  heatmap. Empirical CDF (`ecdf`) and the a8 point-series and histogram
-  controls are an unpublished candidate. They are not in published 0.9.0a7.
+- Published Python plotters are line, scatter, histogram, strip summary,
+  heatmap, and empirical CDF (`ecdf`). Optional `series_slots`, `point_style`,
+  `series_styles`, `draw_order`, and `legend_order` apply to `scatter` and
+  `strip_summary`. Histogram `shared_bins` and `stat="fraction"` are published
+  in 0.9.0a8 and absent from published 0.9.0a7. There is no browser empirical CDF.
   The browser core supports line, scatter and
   strip summary, with a separate temporal extension. A Python renderer's
   existence does not imply a matching browser renderer.
@@ -111,7 +119,7 @@ plotter's short argument list is not a browser API.
 
 ## Published release versus source work
 
-This guide targets **published a7/alpha.8** at `6099ab719bab5ab8cdaea06777268cec18c38e84`. It carries forward a6/alpha.7 and adds PR #67's truthful browser numeric and UTC tick labels, PR #68's literal Python legend labels, PR #69's SVG point-series legend glyphs, and PR #70's heatmap profile-grid suppression. Source after that commit includes the unpublished Python 0.9.0a8 candidate (PRs #73 through #78). A checkout of later main is not the published package.
+This guide targets **published Python 0.9.0a8** at `8342cf4d23bbd8e38066b35274e030e02da19b4b` and **published browser 0.9.0-alpha.8** at `6099ab719bab5ab8cdaea06777268cec18c38e84`. Python 0.9.0a8 carries forward 0.9.0a7 and adds PRs #73 through #78: point-series slots and styles, independent draw and legend order, shared and fraction histograms, and `ecdf()`. The browser package remains alpha.8, including PR #67's truthful numeric and UTC tick labels and PR #69's SVG point-series legend glyphs. The retained browser tarball and the Python 0.9.0a7 archives were not produced by 0.9.0a8. A checkout of later main is not the published package.
 
 A historical release, earlier source checkout and a newly published package are distinct authorities. Record exact versions and import paths rather than assuming that matching version strings imply identical historical bytes. The a4/alpha.5 example gallery intentionally remains historical.
 

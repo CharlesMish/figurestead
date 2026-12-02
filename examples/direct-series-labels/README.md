@@ -2,10 +2,10 @@
 
 Presentation can move series identification beside the traces while the underlying color/marker series identity remains the same. Both examples use Lavender Fog Notebook and exactly the same three synthetic series. Unsupported or insufficient layouts fall back atomically to the ordinary legend.
 
-Python (install the published `figurestead==0.9.0a7`):
+Python (install the published `figurestead==0.9.0a8`):
 
 ```sh
-python -m pip install figurestead==0.9.0a7
+python -m pip install figurestead==0.9.0a8
 python python.py --output ./output
 ```
 

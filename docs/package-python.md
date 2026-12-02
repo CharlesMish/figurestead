@@ -6,11 +6,9 @@ strip-summary, heatmap, and empirical CDF figures with explicit labels and theme
 ## Python 0.9.0a8
 
 Requires Python >=3.10, Matplotlib >=3.7, NumPy >=1.24 and Pillow >=10.
-Preparation candidate: the command below is for this version after publication.
-For the currently published release, use Python 0.9.0a7. The published browser
-package remains `@figurestead/web@0.9.0-alpha.8`; this candidate does not
-replace it. To review now, install the exact retained candidate wheel or sdist.
-In a fresh virtual environment:
+This is the published Python release. The browser package remains
+`@figurestead/web@0.9.0-alpha.8`; this release does not replace it.
+There is no browser empirical CDF. In a fresh virtual environment:
 
 ```sh
 python -m pip install figurestead==0.9.0a8
@@ -41,7 +39,7 @@ own underscore rules. Ordinary `heatmap()` turns profile gridlines off after
 axis styling so those lines do not cross cell centers. `line()` still draws its
 profile grid. Those repairs do not add observations, a new scale, or a browser heatmap.
 
-New in this unpublished candidate, and absent from published 0.9.0a7:
+New in published 0.9.0a8, and absent from published 0.9.0a7:
 
 - `scatter` and `strip_summary` accept optional `series_slots` for persistent
   point-series color and glyph identity. Omitting the map keeps the previous marks.
@@ -57,16 +55,17 @@ New in this unpublished candidate, and absent from published 0.9.0a7:
   its own sample size. The stroke is a marker-free orthogonal step.
   `render("ecdf", values=...)` calls the same plotter.
 
-The [plotting reference](python-plotting.md) and
-[candidate notes](../release/notes/0.9.0a8.md) in this source distribution
-state the contracts and the limits. Published 0.9.0a7 remains five plotters.
+The [plotting reference](python-plotting.md) states the contracts and the
+limits. The [preparation notes](../release/notes/0.9.0a8.md) remain a
+preparation-time record. There is no browser empirical CDF. Published 0.9.0a7
+remains five plotters.
 
 Inspect exports at their intended size. Shared Python/browser semantics do not
 imply identical pixels or matching renderer coverage. Reference themes have a
 bounded three-series line designation, not universal accessibility or physical
 print qualification.
 
-[Line behavior and limits](https://github.com/CharlesMish/figurestead/blob/41ba0793d8d8c07ecb00dee9fa1c075cff596a55/docs/line-series-semantics.md)
+[Line behavior and limits](https://github.com/CharlesMish/figurestead/blob/v0.9.0-python-alpha.8/docs/line-series-semantics.md)
 · [Source](https://github.com/CharlesMish/figurestead)
 · [Issue tracker](https://github.com/CharlesMish/figurestead/issues)
 

@@ -1,9 +1,10 @@
 # Browser numeric and UTC axis ticks
 
 Published in browser `0.9.0-alpha.8`. Published alpha.7 packages and their
-historical outputs remain unchanged. Python 0.9.0a8 does not replace this package.
+historical outputs remain unchanged. Published Python `0.9.0a8` is a separate
+package and does not replace this browser package. There is no browser empirical CDF.
 
-The candidate resolves numeric tick labels as a set before measuring or
+Published alpha.8 resolves numeric tick labels as a set before measuring or
 painting them. Precision starts from tick spacing and increases until each label
 reads back to the actual numeric tick value. Distinct strings alone are not
 sufficient: ticks at 1040 and 1060 must not be labelled 1000 and 1100. Existing

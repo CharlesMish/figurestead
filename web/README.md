@@ -7,9 +7,9 @@ The Node 22 consumer check uses 22.23.4 / npm 10.9.9; the public engine floor
 remains >=22.22.0. Prefer a maintained, security-patched Node release.
 
 The commands below name the published package. npm `alpha` points at
-`0.9.0-alpha.8`, while `latest` intentionally remains alpha.1. Python
-`0.9.0a8` is a separate unpublished candidate and does not replace this
-package. Historical packed READMEs may retain preparation-time wording.
+`0.9.0-alpha.8`, while `latest` intentionally remains alpha.1. Published Python
+`figurestead==0.9.0a8` is a separate package and does not replace this
+browser package. There is no browser empirical CDF. Historical packed READMEs may retain preparation-time wording.
 
 ```sh
 npm install --save-exact @figurestead/web@0.9.0-alpha.8
@@ -42,7 +42,7 @@ with an insufficient-category-space message. Enlarge the host or shorten the
 authored labels; a rejected `setConfig()` leaves the existing figure intact.
 This does not change category values, their ordering, or numeric-axis labels.
 
-New in the alpha.8 candidate: numeric tick labels preserve the values they
+Published in alpha.8: numeric tick labels preserve the values they
 name, and UTC labels include the date and time components of the actual tick
 instant, including `Z`. Canvas and SVG paint that full text. A figure that
 cannot fit it rejects with an insufficient-numeric-tick-space error instead of
