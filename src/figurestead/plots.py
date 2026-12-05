@@ -35,7 +35,8 @@ from ._histogram_legend import histogram_legend
 from ._legend import authored_label, legend_entries
 from ._line_identity import IdentityLine, IdentityLegend, LINE_IDENTITIES, line_marker_indices
 from .presentation import (
-    FocusAnnotation, draw_focus_annotation, draw_observation_rings, monotone_curve, resolve_pose,
+    FocusAnnotation, _real_coordinate, draw_focus_annotation, draw_observation_rings,
+    monotone_curve, resolve_pose,
 )
 
 
@@ -778,21 +779,31 @@ def strip_summary(groups, values, *, series=None, series_slots=None,
 
 
 def _finite_focus_component(value, path: str) -> None:
-    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)) or not np.isfinite(value):
-        raise _input_error(path, "must be a finite real number")
+    _real_coordinate(value, path)
 
 
-def _require_scatter_focus(focus) -> None:
+def _require_scatter_focus(focus, x, y) -> None:
     """Admit one focus annotation before axes are created or changed.
 
-    An explicit observation list is validated when the annotation is built.
-    Omitting that list keeps the single-point callout's coordinate rules.
+    An explicit list is checked against this call's plotted pairs before any
+    axes change. The shared caption position is not required to be one of
+    those pairs. Omitting the list keeps the single-point callout.
     """
     if focus is None:
         return
     if not isinstance(focus, FocusAnnotation):
         raise _input_error("scatter.focus", "must be a FocusAnnotation")
     if focus.observations is not None:
+        plotted = set(zip(
+            np.asarray(x, dtype=np.float64).tolist(),
+            np.asarray(y, dtype=np.float64).tolist(),
+        ))
+        for index, (ox, oy) in enumerate(focus.observations):
+            if (float(ox), float(oy)) not in plotted:
+                raise _input_error(
+                    f"scatter.focus.observations[{index}]",
+                    "must be an observation in this scatter call",
+                )
         return
     _finite_focus_component(focus.x, "scatter.focus.x")
     _finite_focus_component(focus.y, "scatter.focus.y")
@@ -860,11 +871,12 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     ``focus`` optionally draws one ``FocusAnnotation``. Omitting it leaves
     scatter rendering unchanged. A single point, with no observation list,
     draws the existing focus callout. An explicit ``observations`` list marks
-    those coordinates with open rings and no others. The author supplies
-    ``label_position`` in data coordinates. The rings do not choose a caption
-    position, fit an enclosure, or change limits, data, series treatment, or
-    the legend. Invalid focus is rejected before caller-owned axes are created
-    or changed.
+    those plotted pairs with open rings and no others. Each pair must already
+    be an observation in this call. The author supplies ``label_position`` in
+    data coordinates; that caption need not be a plotted point and does not
+    move the limits. The rings do not choose a caption position, fit an
+    enclosure, or change limits, data, series treatment, or the legend.
+    Invalid focus is rejected before caller-owned axes are created or changed.
     """
     x = _numeric_array(x, path="scatter.x", dimensions=(1,))
     y = _numeric_array(y, path="scatter.y", dimensions=(1,))
@@ -875,6 +887,7 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     else:
         series, series_keys = _category_vector(series, path="scatter.series")
     _same_length(("scatter.x", x), ("scatter.y", y), ("scatter.series", series))
+    _require_scatter_focus(focus, x, y)
     _reject_anonymous_point_slots(
         series_slots, path="scatter.series_slots", anonymous=anonymous_series)
     assigned = None if anonymous_series else _point_slot_list(
@@ -888,7 +901,6 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     legend_order = _series_key_order(
         legend_order, path="scatter.legend_order", active=series_keys, series_slots=series_slots)
     spec = spec or PlotSpec("Scatter")
-    _require_scatter_focus(focus)
     theme, profile = resolve(theme, profile)
     fig, ax = ensure_axes(ax, note=bool(spec.note))
     style_axes(ax, theme, profile, spec)

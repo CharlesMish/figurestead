@@ -35,9 +35,10 @@ class FocusAnnotation:
 
     The list form supplies ``observations`` and ``label_position`` and omits
     ``x`` and ``y``. ``observations`` is the complete set of ring centers, in
-    author order and data coordinates. ``label_position`` is the shared label's
-    data position. Scatter draws that form. The list is not inferred from the
-    plotted series, and the label position is not chosen for the author.
+    author order and data coordinates. Scatter draws that form only for pairs
+    that are observations in the same call. ``label_position`` is the shared
+    label's data position. The list is not inferred from the plotted series,
+    and the label position is not chosen for the author.
     """
 
     x: float | None = None
@@ -169,13 +170,30 @@ def monotone_curve(x, y, *, samples_per_segment: int = 18):
 
 
 def _real_coordinate(value, path: str) -> float:
-    if isinstance(value, (bool, np.bool_)):
+    """Float64 coordinate in the precision the renderer stores.
+
+    Conversion happens before the value is accepted. ``2**53 + 1`` must not
+    become ``2**53``, and a long double that overflows to infinity must not
+    become an infinite center or offset.
+    """
+    if isinstance(value, np.ndarray):
+        if value.shape != ():
+            raise ValueError(f"{path}: must be a finite real number")
+        value = value[()]
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError(f"{path}: must be a finite real number")
-    if isinstance(value, (int, np.integer)):
-        return float(value)
-    if isinstance(value, (float, np.floating)) and np.isfinite(value):
-        return float(value)
-    raise ValueError(f"{path}: must be a finite real number")
+    try:
+        coordinate = np.float64(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{path}: must be a finite real number") from exc
+    if not np.isfinite(coordinate):
+        raise ValueError(f"{path}: must be a finite real number")
+    if isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)):
+        if int(coordinate) != int(value):
+            raise ValueError(f"{path}: must convert exactly to a finite binary64 plotting coordinate")
+    elif isinstance(value, np.floating) and type(value)(coordinate) != value:
+        raise ValueError(f"{path}: must convert exactly to a finite binary64 plotting coordinate")
+    return float(coordinate)
 
 
 def _coordinate_pair(value, path: str) -> tuple[float, float]:
@@ -244,13 +262,17 @@ def draw_focus_annotation(ax, focus: FocusAnnotation, theme: Theme):
 def draw_observation_rings(ax, focus: FocusAnnotation, theme: Theme):
     """Open rings at explicit data coordinates and one author-positioned label.
 
-    The diameter is in points and each center uses the data transform, so a
-    resize leaves the ring on that coordinate. ``add_artist`` keeps the ring
-    out of the data limits. A collection is ignored by Matplotlib 3.7 relim,
-    and ``_in_autoscale`` keeps a later relim from adopting it.
+    The diameter is 13 points. The circle marker's raw path is 2 units
+    across, so the collection size is applied only after that marker's
+    normalization transform. Each center uses the data transform, so a resize
+    leaves the ring on its coordinate. ``add_artist`` keeps the ring out of
+    the data limits. A collection is ignored by Matplotlib 3.7 relim, and
+    ``_in_autoscale`` keeps a later relim from adopting it.
     """
+    marker = MarkerStyle("o")
+    circle = marker.get_path().transformed(marker.get_transform())
     ring = PathCollection(
-        (MarkerStyle("o").get_path(),),
+        (circle,),
         sizes=(13 ** 2,),
         offsets=list(focus.observations),
         offset_transform=ax.transData,

@@ -1423,6 +1423,27 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertEqual(len(rings), 1)
         return rings[0]
 
+    def _exported_ring_diameter(self, fig, ring) -> tuple[float, float]:
+        import re
+        from io import BytesIO
+
+        ring.set_gid("figurestead-focus-rings")
+        output = BytesIO()
+        fig.savefig(output, format="svg")
+        text = output.getvalue().decode()
+        start = text.find('id="figurestead-focus-rings"')
+        self.assertGreaterEqual(start, 0)
+        window = text[start:start + 5000]
+        self.assertIn("stroke-width: 1.7", window)
+        path = re.search(r'<path\b[^>]*\bd="([^"]+)"', window)
+        self.assertIsNotNone(path)
+        numbers = [float(value) for value in re.findall(
+            r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", path.group(1))]
+        self.assertGreaterEqual(len(numbers), 4)
+        self.assertEqual(len(numbers) % 2, 0)
+        xs, ys = numbers[0::2], numbers[1::2]
+        return max(xs) - min(xs), max(ys) - min(ys)
+
     def _contains_point(self, points, xy) -> bool:
         array = np.atleast_2d(np.asarray(points, dtype=float))
         return bool(array.size) and bool(np.any(np.all(np.isclose(array, xy, atol=1e-9), axis=1)))
@@ -1484,7 +1505,6 @@ class PythonPlotInputRegression(unittest.TestCase):
             ["Guide", "A", "B"],
         )
         ring = self._focus_ring(ax)
-        np.testing.assert_allclose(ring.get_sizes(), [169])
         face = np.asarray(ring.get_facecolor())
         self.assertTrue(face.size == 0 or bool(np.all(face[..., -1] == 0)))
         centers = np.asarray(ring.get_offsets(), dtype=float)
@@ -1511,29 +1531,58 @@ class PythonPlotInputRegression(unittest.TestCase):
         after = ring.get_offset_transform().transform(centers)
         np.testing.assert_allclose(after, ax.transData.transform(centers))
         self.assertFalse(np.allclose(before, after))
-        np.testing.assert_allclose(ring.get_sizes(), [169])
+        diameter = self._exported_ring_diameter(fig, ring)
+        self.assertAlmostEqual(diameter[0], 13, places=6)
+        self.assertAlmostEqual(diameter[1], 13, places=6)
         np.testing.assert_allclose(ax.transData.transform(callout.xy), ax.transData.transform(label_position))
         plt.close(fig)
         plt.close(plain_fig)
 
-        outside = FocusAnnotation(
-            label="Outside", observations=[(100.0, -50.0)], label_position=(80.0, -40.0),
+        # Dropping a ringed station from this call must not keep its ring.
+        self.assert_rejected_before_allocation(
+            lambda: scatter(
+                [8.6, 9.3, 9.8, 10.6], [7.9, 8.2, 10.2, 13.7], focus=focus,
+            ),
+            r"scatter\.focus\.observations\[2\]: must be an observation in this scatter call",
         )
+        kept_fig, kept = scatter(
+            [8.6, 9.3, 12.2], [7.9, 8.2, 9.8], focus=focus,
+        )
+        kept_centers = np.asarray(self._focus_ring(kept).get_offsets(), dtype=float)
+        np.testing.assert_allclose(kept_centers, selected)
+        for point in unselected:
+            self.assertFalse(self._contains_point(kept_centers, point))
+        plt.close(kept_fig)
+
+        # A caption may sit off the data. It does not expand limits, and the
+        # ring still has to be one of this call's pairs.
+        marked = FocusAnnotation(label="Here", observations=[(0, 1)], label_position=(80, -40))
         inside_fig, inside = scatter([0, 1], [1, 2])
-        outside_fig, outside_ax = scatter([0, 1], [1, 2], focus=outside)
-        self.assertEqual(inside.get_xlim(), outside_ax.get_xlim())
-        self.assertEqual(inside.get_ylim(), outside_ax.get_ylim())
-        self.assertEqual(tuple(inside.dataLim.bounds), tuple(outside_ax.dataLim.bounds))
-        outside_ax.relim()
-        outside_ax.autoscale_view()
+        marked_fig, marked_ax = scatter([0, 1], [1, 2], focus=marked)
+        self.assertEqual(inside.get_xlim(), marked_ax.get_xlim())
+        self.assertEqual(inside.get_ylim(), marked_ax.get_ylim())
+        self.assertEqual(tuple(inside.dataLim.bounds), tuple(marked_ax.dataLim.bounds))
+        marked_ax.relim()
+        marked_ax.autoscale_view()
         inside.relim()
         inside.autoscale_view()
-        self.assertEqual(inside.get_xlim(), outside_ax.get_xlim())
-        self.assertEqual(inside.get_ylim(), outside_ax.get_ylim())
-        self.assertEqual(tuple(inside.dataLim.bounds), tuple(outside_ax.dataLim.bounds))
-        self.assertTrue(self._contains_point(self._focus_ring(outside_ax).get_offsets(), (100.0, -50.0)))
+        self.assertEqual(inside.get_xlim(), marked_ax.get_xlim())
+        self.assertEqual(inside.get_ylim(), marked_ax.get_ylim())
+        self.assertEqual(tuple(inside.dataLim.bounds), tuple(marked_ax.dataLim.bounds))
+        np.testing.assert_allclose(self._focus_ring(marked_ax).get_offsets(), [(0, 1)])
+        captions = [text for text in marked_ax.texts if text.get_text() == "Here"]
+        self.assertEqual(len(captions), 1)
+        np.testing.assert_allclose(captions[0].xy, (80, -40))
         plt.close(inside_fig)
-        plt.close(outside_fig)
+        plt.close(marked_fig)
+
+        exact = 2**53
+        exact_fig, exact_ax = scatter(
+            [0, exact], [0, 1],
+            focus=FocusAnnotation(label="edge", observations=[(exact, 1)], label_position=(0, 0)),
+        )
+        np.testing.assert_allclose(self._focus_ring(exact_ax).get_offsets(), [(float(exact), 1.0)])
+        plt.close(exact_fig)
 
     def test_scatter_focus_omission_preserves_single_point_and_rendering(self) -> None:
         xs, ys = [0, 1, 2, 3], [1, 0, 2, 1]
@@ -1619,6 +1668,22 @@ class PythonPlotInputRegression(unittest.TestCase):
             (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(1, math.inf, "peak")), r"scatter\.focus\.y: must be a finite real number"),
             (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(True, 1, "peak")), r"scatter\.focus\.x: must be a finite real number"),
             (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(1, 2, "peak", offset=(True, -1))), r"scatter\.focus\.offset\[0\]: must be a finite real number"),
+            (lambda: scatter(
+                [0, 2], [0, 2],
+                focus=FocusAnnotation(label="Selected station", observations=[(1, 1)], label_position=(1.5, 1.5)),
+            ), r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: group(observations=[(2**53 + 1, 7.9)]),
+             r"FocusAnnotation\.observations\[0\]\[0\]: must convert exactly to a finite binary64 plotting coordinate"),
+            (lambda: group(label_position=(2**53 + 1, 1.0)),
+             r"FocusAnnotation\.label_position\[0\]: must convert exactly to a finite binary64 plotting coordinate"),
+            (lambda: group(observations=[(np.longdouble("1e400"), 1.0)]),
+             r"FocusAnnotation\.observations\[0\]\[0\]: must be a finite real number"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(2**53 + 1, 1, "peak")),
+             r"scatter\.focus\.x: must convert exactly to a finite binary64 plotting coordinate"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(0, 1, "peak", offset=(2**53 + 1, 0))),
+             r"scatter\.focus\.offset\[0\]: must convert exactly to a finite binary64 plotting coordinate"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(0, 1, "peak", offset=(np.longdouble("1e400"), 0))),
+             r"scatter\.focus\.offset\[0\]: must be a finite real number"),
         )
         for invoke, pattern in rejected:
             with self.subTest(pattern=pattern):
@@ -1640,6 +1705,14 @@ class PythonPlotInputRegression(unittest.TestCase):
              r"FocusAnnotation\.observations"),
             (lambda: line([0, 1], [1, 2], ax=ax, focus=group()),
              r"line\.focus: an explicit observation list is supported on scatter only"),
+            (lambda: scatter(
+                [0, 2], [0, 2], ax=ax,
+                focus=FocusAnnotation(label="Selected station", observations=[(1, 1)], label_position=(1.5, 1.5)),
+            ), r"scatter\.focus\.observations\[0\]"),
+            (lambda: scatter(
+                [0, 1], [1, 2], ax=ax,
+                focus=FocusAnnotation(0, 1, "peak", offset=(np.longdouble("1e400"), 0)),
+            ), r"scatter\.focus\.offset\[0\]"),
         ):
             with self.subTest(pattern=pattern):
                 self.assert_rejected_before_allocation(invoke, pattern)
