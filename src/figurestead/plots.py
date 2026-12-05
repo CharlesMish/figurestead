@@ -34,7 +34,10 @@ from ._ecdf import (
 from ._histogram_legend import histogram_legend
 from ._legend import authored_label, legend_entries
 from ._line_identity import IdentityLine, IdentityLegend, LINE_IDENTITIES, line_marker_indices
-from .presentation import FocusAnnotation, draw_focus_annotation, monotone_curve, resolve_pose
+from .presentation import (
+    FocusAnnotation, _real_coordinate, draw_focus_annotation, draw_observation_rings,
+    monotone_curve, resolve_pose,
+)
 
 
 _STRING_LIKE = (str, bytes, bytearray)
@@ -775,9 +778,91 @@ def strip_summary(groups, values, *, series=None, series_slots=None,
     return fig, ax
 
 
+def _finite_focus_component(value, path: str) -> None:
+    _real_coordinate(value, path)
+
+
+def _supplied_coordinate_scalars(value):
+    """Scalars in the type the caller passed, before a dtype promotion.
+
+    Sequences are walked as written, including lists, tuples, deques, and
+    ``UserList``. NumPy would otherwise promote a mixed sequence and round an
+    integer such as ``2**53 + 1`` before this check can see it. A
+    one-dimensional array is read from its own dtype, so an int64 entry stays
+    that integer. ``None`` means those original scalars cannot be read.
+    """
+    if np.ma.isMaskedArray(value):
+        return None
+    if isinstance(value, np.ndarray):
+        if value.ndim == 1:
+            return value.tolist()
+        return None
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        return list(value)
+    return None
+
+
+def _same_observation_coordinate(original, target: float) -> bool:
+    """True when ``original`` is exactly the binary64 coordinate already stored.
+
+    ``float(2**53) == 2**53 + 1`` is true, so a comparison after conversion
+    would treat a neighboring integer as the focus target. The original has
+    to survive the same exact conversion the focus target already passed.
+    """
+    try:
+        coordinate = _real_coordinate(original, "scatter.focus.observations")
+    except ValueError:
+        return False
+    return coordinate == target
+
+
+def _require_scatter_focus(focus, x, y, supplied_x, supplied_y) -> None:
+    """Admit one focus annotation before axes are created or changed.
+
+    An explicit list must match an original input pair from this call before
+    any axes change. The shared caption position is not required to be one of
+    those pairs. Omitting the list keeps the single-point callout.
+    """
+    if focus is None:
+        return
+    if not isinstance(focus, FocusAnnotation):
+        raise _input_error("scatter.focus", "must be a FocusAnnotation")
+    if focus.observations is not None:
+        if (supplied_x is None or supplied_y is None
+                or len(supplied_x) != len(x) or len(supplied_y) != len(y)):
+            raise _input_error(
+                "scatter.focus.observations",
+                "must be an observation in this scatter call",
+            )
+        plotted_x, plotted_y = supplied_x, supplied_y
+        for index, (ox, oy) in enumerate(focus.observations):
+            matched = any(
+                _same_observation_coordinate(sx, ox) and _same_observation_coordinate(sy, oy)
+                for sx, sy in zip(plotted_x, plotted_y)
+            )
+            if not matched:
+                raise _input_error(
+                    f"scatter.focus.observations[{index}]",
+                    "must be an observation in this scatter call",
+                )
+        return
+    _finite_focus_component(focus.x, "scatter.focus.x")
+    _finite_focus_component(focus.y, "scatter.focus.y")
+    if not isinstance(focus.label, str):
+        raise _input_error("scatter.focus.label", "must be a string")
+    offset = focus.offset
+    if (isinstance(offset, _STRING_LIKE) or isinstance(offset, (set, frozenset))
+            or isinstance(offset, Mapping) or np.ma.isMaskedArray(offset)
+            or not isinstance(offset, (tuple, list)) or len(offset) != 2):
+        raise _input_error("scatter.focus.offset", "must be a pair of finite real numbers")
+    _finite_focus_component(offset[0], "scatter.focus.offset[0]")
+    _finite_focus_component(offset[1], "scatter.focus.offset[1]")
+
+
 def scatter(x, y, *, series=None, series_slots=None, point_style=None,
             series_styles=None, draw_order=None, legend_order=None, spec=None,
-            theme="slipware", profile="deep_scope", ax=None):
+            theme="slipware", profile="deep_scope", ax=None,
+            focus: FocusAnnotation | None = None):
     """Draw paired finite numeric vectors; omitted series have no legend entry.
 
     ``series_slots`` optionally maps series keys to nonnegative integer slots
@@ -823,7 +908,24 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     reorders this call's handles only inside the positions they occupy.
     Colors, slots, resolved point styles, which points are drawn, and axis
     limits stay as they are.
+
+    ``focus`` optionally draws one ``FocusAnnotation``. Omitting it leaves
+    scatter rendering unchanged. A single point, with no observation list,
+    draws the existing focus callout. An explicit ``observations`` list marks
+    those plotted pairs with open rings and no others. Each pair must match
+    an original observation in this call, read from the supplied sequence
+    before a dtype promotion. A plotted value that only rounds onto the focus
+    coordinate is not that observation. When those original scalars cannot be
+    read, the explicit list is rejected. The author supplies
+    ``label_position`` in data coordinates; that caption need not be a plotted
+    point and does not move the limits. The rings do not choose a caption position, fit an
+    enclosure, or change limits, data, series treatment, or the legend.
+    Invalid focus is rejected before caller-owned axes are created or changed.
     """
+    supplied_x = supplied_y = None
+    if isinstance(focus, FocusAnnotation) and focus.observations is not None:
+        supplied_x = _supplied_coordinate_scalars(x)
+        supplied_y = _supplied_coordinate_scalars(y)
     x = _numeric_array(x, path="scatter.x", dimensions=(1,))
     y = _numeric_array(y, path="scatter.y", dimensions=(1,))
     anonymous_series = series is None
@@ -833,6 +935,7 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     else:
         series, series_keys = _category_vector(series, path="scatter.series")
     _same_length(("scatter.x", x), ("scatter.y", y), ("scatter.series", series))
+    _require_scatter_focus(focus, x, y, supplied_x, supplied_y)
     _reject_anonymous_point_slots(
         series_slots, path="scatter.series_slots", anonymous=anonymous_series)
     assigned = None if anonymous_series else _point_slot_list(
@@ -863,6 +966,11 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     _apply_point_legend(
         ax, theme, series_keys, owned, [label for label, _, _ in styles],
         draw_order, legend_order)
+    if focus is not None:
+        if focus.observations is None:
+            draw_focus_annotation(ax, focus, theme)
+        else:
+            draw_observation_rings(ax, focus, theme)
     add_note(ax, spec, theme)
     return fig, ax
 
@@ -967,6 +1075,8 @@ def line(x, ys, *, labels=None, series_slots=None, series_keys=None, line_styles
         raise _input_error("line.marker_stride", "sparse cadence is unsupported with explicit presentation poses")
     if np.isnan(ys).any() and presentation is not None:
         raise _input_error("line.ys", "NaN breaks are unsupported with explicit presentation poses")
+    if focus is not None and isinstance(focus, FocusAnnotation) and focus.observations is not None:
+        raise _input_error("line.focus", "an explicit observation list is supported on scatter only")
     fig, ax = ensure_axes(ax, note=bool(spec.note))
     previous = getattr(ax, '_figurestead_direct_labels', None)
     if previous is not None:
