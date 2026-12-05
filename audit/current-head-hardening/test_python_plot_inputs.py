@@ -1576,6 +1576,8 @@ class PythonPlotInputRegression(unittest.TestCase):
         plt.close(inside_fig)
         plt.close(marked_fig)
 
+        from collections import deque
+
         exact = 2**53
         exact_fig, exact_ax = scatter(
             [0, exact], [0, 1],
@@ -1591,6 +1593,7 @@ class PythonPlotInputRegression(unittest.TestCase):
             (np.array([0, wider], dtype=np.int64), np.array([0, 1], dtype=np.int64), (wider, 1)),
             ([0.0, wider], [0, 1], (wider, 1)),
             ([0, 1], [0, wider], (1, wider)),
+            (deque([0.0, wider]), [0, 1], (wider, 1)),
         ):
             with self.subTest(pair=pair, xs=type(xs).__name__):
                 wider_fig, wider_ax = scatter(
@@ -1668,6 +1671,8 @@ class PythonPlotInputRegression(unittest.TestCase):
         plt.close(line_fig)
 
     def test_scatter_focus_rejects_invalid_input_before_axes(self) -> None:
+        from collections import deque
+
         selected = ((8.6, 7.9), (9.3, 8.2), (12.2, 9.8))
         n = 2**53
         rounded = FocusAnnotation(label="Selected", observations=[(n, 1)], label_position=(0, 1))
@@ -1731,6 +1736,10 @@ class PythonPlotInputRegression(unittest.TestCase):
              r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
             (lambda: scatter([0, 1], [0.0, n + 1], focus=rounded_y),
              r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter(
+                deque([0.0, n + 1]), [0, 1],
+                focus=FocusAnnotation(label="Selected", observations=[(n, 1)], label_position=(0, 0)),
+            ), r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
         )
         for invoke, pattern in rejected:
             with self.subTest(pattern=pattern):
@@ -1768,6 +1777,10 @@ class PythonPlotInputRegression(unittest.TestCase):
              r"scatter\.focus\.observations\[0\]"),
             (lambda: scatter([0, 1], [0, n + 1], ax=ax, focus=rounded_y),
              r"scatter\.focus\.observations\[0\]"),
+            (lambda: scatter(
+                deque([0.0, n + 1]), [0, 1], ax=ax,
+                focus=FocusAnnotation(label="Selected", observations=[(n, 1)], label_position=(0, 0)),
+            ), r"scatter\.focus\.observations\[0\]"),
         ):
             with self.subTest(pattern=pattern):
                 self.assert_rejected_before_allocation(invoke, pattern)

@@ -785,15 +785,20 @@ def _finite_focus_component(value, path: str) -> None:
 def _supplied_coordinate_scalars(value):
     """Scalars in the type the caller passed, before a dtype promotion.
 
-    A list or tuple is walked as written. NumPy would otherwise promote a
-    mixed list and round an integer such as ``2**53 + 1`` before this check
-    can see it. A one-dimensional array is read from its own dtype, so an
-    int64 entry stays that integer.
+    Sequences are walked as written, including lists, tuples, deques, and
+    ``UserList``. NumPy would otherwise promote a mixed sequence and round an
+    integer such as ``2**53 + 1`` before this check can see it. A
+    one-dimensional array is read from its own dtype, so an int64 entry stays
+    that integer. ``None`` means those original scalars cannot be read.
     """
-    if isinstance(value, (list, tuple)):
+    if np.ma.isMaskedArray(value):
+        return None
+    if isinstance(value, np.ndarray):
+        if value.ndim == 1:
+            return value.tolist()
+        return None
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return list(value)
-    if isinstance(value, np.ndarray) and not np.ma.isMaskedArray(value) and value.ndim == 1:
-        return value.tolist()
     return None
 
 
@@ -823,8 +828,13 @@ def _require_scatter_focus(focus, x, y, supplied_x, supplied_y) -> None:
     if not isinstance(focus, FocusAnnotation):
         raise _input_error("scatter.focus", "must be a FocusAnnotation")
     if focus.observations is not None:
-        plotted_x = supplied_x if supplied_x is not None and len(supplied_x) == len(x) else x.tolist()
-        plotted_y = supplied_y if supplied_y is not None and len(supplied_y) == len(y) else y.tolist()
+        if (supplied_x is None or supplied_y is None
+                or len(supplied_x) != len(x) or len(supplied_y) != len(y)):
+            raise _input_error(
+                "scatter.focus.observations",
+                "must be an observation in this scatter call",
+            )
+        plotted_x, plotted_y = supplied_x, supplied_y
         for index, (ox, oy) in enumerate(focus.observations):
             matched = any(
                 _same_observation_coordinate(sx, ox) and _same_observation_coordinate(sy, oy)
@@ -903,8 +913,10 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     scatter rendering unchanged. A single point, with no observation list,
     draws the existing focus callout. An explicit ``observations`` list marks
     those plotted pairs with open rings and no others. Each pair must match
-    an original observation in this call. A plotted value that only rounds
-    onto the focus coordinate is not that observation. The author supplies
+    an original observation in this call, read from the supplied sequence
+    before a dtype promotion. A plotted value that only rounds onto the focus
+    coordinate is not that observation. When those original scalars cannot be
+    read, the explicit list is rejected. The author supplies
     ``label_position`` in data coordinates; that caption need not be a plotted
     point and does not move the limits. The rings do not choose a caption position, fit an
     enclosure, or change limits, data, series treatment, or the legend.
