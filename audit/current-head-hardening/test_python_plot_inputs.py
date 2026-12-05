@@ -1584,6 +1584,38 @@ class PythonPlotInputRegression(unittest.TestCase):
         np.testing.assert_allclose(self._focus_ring(exact_ax).get_offsets(), [(float(exact), 1.0)])
         plt.close(exact_fig)
 
+        # 2**53 + 2 is an exact binary64 observation. Selecting it rings that pair.
+        wider = exact + 2
+        for xs, ys, pair in (
+            ([0, wider], [0, 1], (wider, 1)),
+            (np.array([0, wider], dtype=np.int64), np.array([0, 1], dtype=np.int64), (wider, 1)),
+            ([0.0, wider], [0, 1], (wider, 1)),
+            ([0, 1], [0, wider], (1, wider)),
+        ):
+            with self.subTest(pair=pair, xs=type(xs).__name__):
+                wider_fig, wider_ax = scatter(
+                    xs, ys,
+                    focus=FocusAnnotation(label="Selected", observations=[pair], label_position=(0, 1)),
+                )
+                np.testing.assert_allclose(
+                    self._focus_ring(wider_ax).get_offsets(), [(float(pair[0]), float(pair[1]))],
+                )
+                plt.close(wider_fig)
+
+        # An exact neighbor stays selectable when another plotted integer only rounds to it.
+        neighbor_fig, neighbor_ax = scatter(
+            [exact, exact + 1], [1, 1],
+            focus=FocusAnnotation(label="Selected", observations=[(exact, 1)], label_position=(0, 1)),
+        )
+        np.testing.assert_allclose(self._focus_ring(neighbor_ax).get_offsets(), [(float(exact), 1.0)])
+        plt.close(neighbor_fig)
+        mixed_fig, mixed_ax = scatter(
+            [float(exact), exact + 1], [1, 1],
+            focus=FocusAnnotation(label="Selected", observations=[(exact, 1)], label_position=(0, 1)),
+        )
+        np.testing.assert_allclose(self._focus_ring(mixed_ax).get_offsets(), [(float(exact), 1.0)])
+        plt.close(mixed_fig)
+
     def test_scatter_focus_omission_preserves_single_point_and_rendering(self) -> None:
         xs, ys = [0, 1, 2, 3], [1, 0, 2, 1]
         default_fig, default = scatter(xs, ys, series=["A", "A", "B", "B"])
@@ -1637,6 +1669,9 @@ class PythonPlotInputRegression(unittest.TestCase):
 
     def test_scatter_focus_rejects_invalid_input_before_axes(self) -> None:
         selected = ((8.6, 7.9), (9.3, 8.2), (12.2, 9.8))
+        n = 2**53
+        rounded = FocusAnnotation(label="Selected", observations=[(n, 1)], label_position=(0, 1))
+        rounded_y = FocusAnnotation(label="Selected", observations=[(1, n)], label_position=(0, 1))
 
         def group(**overrides):
             fields = {
@@ -1684,6 +1719,18 @@ class PythonPlotInputRegression(unittest.TestCase):
              r"scatter\.focus\.offset\[0\]: must convert exactly to a finite binary64 plotting coordinate"),
             (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(0, 1, "peak", offset=(np.longdouble("1e400"), 0))),
              r"scatter\.focus\.offset\[0\]: must be a finite real number"),
+            (lambda: scatter([0, n + 1], [0, 1], focus=rounded),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter(np.array([0, n + 1], dtype=np.int64), np.array([0, 1], dtype=np.int64), focus=rounded),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter([0.0, n + 1], [0, 1], focus=rounded),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter([0, 1], [0, n + 1], focus=rounded_y),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter(np.array([0, 1], dtype=np.int64), np.array([0, n + 1], dtype=np.int64), focus=rounded_y),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
+            (lambda: scatter([0, 1], [0.0, n + 1], focus=rounded_y),
+             r"scatter\.focus\.observations\[0\]: must be an observation in this scatter call"),
         )
         for invoke, pattern in rejected:
             with self.subTest(pattern=pattern):
@@ -1713,6 +1760,14 @@ class PythonPlotInputRegression(unittest.TestCase):
                 [0, 1], [1, 2], ax=ax,
                 focus=FocusAnnotation(0, 1, "peak", offset=(np.longdouble("1e400"), 0)),
             ), r"scatter\.focus\.offset\[0\]"),
+            (lambda: scatter([0, n + 1], [0, 1], ax=ax, focus=rounded),
+             r"scatter\.focus\.observations\[0\]"),
+            (lambda: scatter(np.array([0, n + 1], dtype=np.int64), [0, 1], ax=ax, focus=rounded),
+             r"scatter\.focus\.observations\[0\]"),
+            (lambda: scatter([0.0, n + 1], [0, 1], ax=ax, focus=rounded),
+             r"scatter\.focus\.observations\[0\]"),
+            (lambda: scatter([0, 1], [0, n + 1], ax=ax, focus=rounded_y),
+             r"scatter\.focus\.observations\[0\]"),
         ):
             with self.subTest(pattern=pattern):
                 self.assert_rejected_before_allocation(invoke, pattern)

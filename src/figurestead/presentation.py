@@ -36,9 +36,11 @@ class FocusAnnotation:
     The list form supplies ``observations`` and ``label_position`` and omits
     ``x`` and ``y``. ``observations`` is the complete set of ring centers, in
     author order and data coordinates. Scatter draws that form only for pairs
-    that are observations in the same call. ``label_position`` is the shared
-    label's data position. The list is not inferred from the plotted series,
-    and the label position is not chosen for the author.
+    that match an original observation in the same call. A plotted value that
+    only rounds onto the focus coordinate is a different observation.
+    ``label_position`` is the shared label's data position. The list is not
+    inferred from the plotted series, and the label position is not chosen
+    for the author.
     """
 
     x: float | None = None

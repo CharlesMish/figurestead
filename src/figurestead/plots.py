@@ -782,11 +782,40 @@ def _finite_focus_component(value, path: str) -> None:
     _real_coordinate(value, path)
 
 
-def _require_scatter_focus(focus, x, y) -> None:
+def _supplied_coordinate_scalars(value):
+    """Scalars in the type the caller passed, before a dtype promotion.
+
+    A list or tuple is walked as written. NumPy would otherwise promote a
+    mixed list and round an integer such as ``2**53 + 1`` before this check
+    can see it. A one-dimensional array is read from its own dtype, so an
+    int64 entry stays that integer.
+    """
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    if isinstance(value, np.ndarray) and not np.ma.isMaskedArray(value) and value.ndim == 1:
+        return value.tolist()
+    return None
+
+
+def _same_observation_coordinate(original, target: float) -> bool:
+    """True when ``original`` is exactly the binary64 coordinate already stored.
+
+    ``float(2**53) == 2**53 + 1`` is true, so a comparison after conversion
+    would treat a neighboring integer as the focus target. The original has
+    to survive the same exact conversion the focus target already passed.
+    """
+    try:
+        coordinate = _real_coordinate(original, "scatter.focus.observations")
+    except ValueError:
+        return False
+    return coordinate == target
+
+
+def _require_scatter_focus(focus, x, y, supplied_x, supplied_y) -> None:
     """Admit one focus annotation before axes are created or changed.
 
-    An explicit list is checked against this call's plotted pairs before any
-    axes change. The shared caption position is not required to be one of
+    An explicit list must match an original input pair from this call before
+    any axes change. The shared caption position is not required to be one of
     those pairs. Omitting the list keeps the single-point callout.
     """
     if focus is None:
@@ -794,12 +823,14 @@ def _require_scatter_focus(focus, x, y) -> None:
     if not isinstance(focus, FocusAnnotation):
         raise _input_error("scatter.focus", "must be a FocusAnnotation")
     if focus.observations is not None:
-        plotted = set(zip(
-            np.asarray(x, dtype=np.float64).tolist(),
-            np.asarray(y, dtype=np.float64).tolist(),
-        ))
+        plotted_x = supplied_x if supplied_x is not None and len(supplied_x) == len(x) else x.tolist()
+        plotted_y = supplied_y if supplied_y is not None and len(supplied_y) == len(y) else y.tolist()
         for index, (ox, oy) in enumerate(focus.observations):
-            if (float(ox), float(oy)) not in plotted:
+            matched = any(
+                _same_observation_coordinate(sx, ox) and _same_observation_coordinate(sy, oy)
+                for sx, sy in zip(plotted_x, plotted_y)
+            )
+            if not matched:
                 raise _input_error(
                     f"scatter.focus.observations[{index}]",
                     "must be an observation in this scatter call",
@@ -871,13 +902,18 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     ``focus`` optionally draws one ``FocusAnnotation``. Omitting it leaves
     scatter rendering unchanged. A single point, with no observation list,
     draws the existing focus callout. An explicit ``observations`` list marks
-    those plotted pairs with open rings and no others. Each pair must already
-    be an observation in this call. The author supplies ``label_position`` in
-    data coordinates; that caption need not be a plotted point and does not
-    move the limits. The rings do not choose a caption position, fit an
+    those plotted pairs with open rings and no others. Each pair must match
+    an original observation in this call. A plotted value that only rounds
+    onto the focus coordinate is not that observation. The author supplies
+    ``label_position`` in data coordinates; that caption need not be a plotted
+    point and does not move the limits. The rings do not choose a caption position, fit an
     enclosure, or change limits, data, series treatment, or the legend.
     Invalid focus is rejected before caller-owned axes are created or changed.
     """
+    supplied_x = supplied_y = None
+    if isinstance(focus, FocusAnnotation) and focus.observations is not None:
+        supplied_x = _supplied_coordinate_scalars(x)
+        supplied_y = _supplied_coordinate_scalars(y)
     x = _numeric_array(x, path="scatter.x", dimensions=(1,))
     y = _numeric_array(y, path="scatter.y", dimensions=(1,))
     anonymous_series = series is None
@@ -887,7 +923,7 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     else:
         series, series_keys = _category_vector(series, path="scatter.series")
     _same_length(("scatter.x", x), ("scatter.y", y), ("scatter.series", series))
-    _require_scatter_focus(focus, x, y)
+    _require_scatter_focus(focus, x, y, supplied_x, supplied_y)
     _reject_anonymous_point_slots(
         series_slots, path="scatter.series_slots", anonymous=anonymous_series)
     assigned = None if anonymous_series else _point_slot_list(
