@@ -21,7 +21,9 @@ sys.path.insert(0, str(ROOT / "src"))
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from figurestead import available_plots, heatmap, histogram, line, scatter, strip_summary  # noqa: E402
+from figurestead import (  # noqa: E402
+    FocusAnnotation, apply_scientific_pose, available_plots, heatmap, histogram, line, scatter, strip_summary,
+)
 from figurestead._ecdf import EcdfStep  # noqa: E402
 from figurestead.plots import ecdf  # noqa: E402
 
@@ -1414,6 +1416,250 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertGreater(len(png.getvalue()), 1000)
         plt.close(fig)
 
+    def _focus_ring(self, ax):
+        # Matplotlib 3.7 stores add_artist results on ax.artists. Matplotlib 3.11
+        # stores them on ax._children. Both are visible from get_children().
+        rings = [artist for artist in ax.get_children() if getattr(artist, "_figurestead_focus_rings", False)]
+        self.assertEqual(len(rings), 1)
+        return rings[0]
+
+    def _contains_point(self, points, xy) -> bool:
+        array = np.atleast_2d(np.asarray(points, dtype=float))
+        return bool(array.size) and bool(np.any(np.all(np.isclose(array, xy, atol=1e-9), axis=1)))
+
+    def test_scatter_focus_rings_mark_only_the_explicit_list(self) -> None:
+        # Acceptance coordinates from the subset study. The list is written
+        # here; it is not a bundled dataset, and nearby points stay unringed.
+        hoosier, copper, grizzly = (8.6, 7.9), (9.3, 8.2), (9.8, 10.2)
+        fremont, loveland = (12.2, 9.8), (10.6, 13.7)
+        selected = (hoosier, copper, fremont)
+        unselected = (grizzly, loveland)
+        stations = (hoosier, copper, grizzly, fremont, loveland)
+        label_position = (14.42, 7.38)
+        label = "Ringed stations set new lows"
+        focus = FocusAnnotation(label=label, observations=selected, label_position=label_position)
+        as_array = FocusAnnotation(
+            label=label, observations=np.array(selected), label_position=np.array(label_position),
+        )
+        self.assertEqual(as_array.observations, focus.observations)
+        self.assertEqual(as_array.label_position, focus.label_position)
+        xs, ys = zip(*stations)
+        series = ["A", "A", "B", "A", "B"]
+
+        def drawing(focus_argument):
+            figure, axes = plt.subplots()
+            axes.plot([0, 20], [0, 20], label="Guide")
+            scatter(xs, ys, series=series, ax=axes, focus=focus_argument)
+            return figure, axes
+
+        def series_collections(axes):
+            return [collection for collection in axes.collections
+                    if not getattr(collection, "_figurestead_focus_rings", False)]
+
+        plain_fig, plain = drawing(None)
+        fig, ax = drawing(focus)
+        self.assertEqual(ax.get_xlim(), plain.get_xlim())
+        self.assertEqual(ax.get_ylim(), plain.get_ylim())
+        self.assertEqual(tuple(ax.dataLim.bounds), tuple(plain.dataLim.bounds))
+        plotted = series_collections(ax)
+        self.assertEqual(len(plotted), len(plain.collections))
+        self.assertEqual(
+            [collection.get_offsets().tolist() for collection in plotted],
+            [collection.get_offsets().tolist() for collection in plain.collections],
+        )
+        self.assertEqual(
+            [collection.get_facecolors().tolist() for collection in plotted],
+            [collection.get_facecolors().tolist() for collection in plain.collections],
+        )
+        self.assertEqual(
+            [collection.get_sizes().tolist() for collection in plotted],
+            [collection.get_sizes().tolist() for collection in plain.collections],
+        )
+        self.assertEqual(
+            [text.get_text() for text in ax.get_legend().get_texts()],
+            [text.get_text() for text in plain.get_legend().get_texts()],
+        )
+        self.assertEqual(
+            [text.get_text() for text in ax.get_legend().get_texts()],
+            ["Guide", "A", "B"],
+        )
+        ring = self._focus_ring(ax)
+        np.testing.assert_allclose(ring.get_sizes(), [169])
+        face = np.asarray(ring.get_facecolor())
+        self.assertTrue(face.size == 0 or bool(np.all(face[..., -1] == 0)))
+        centers = np.asarray(ring.get_offsets(), dtype=float)
+        np.testing.assert_allclose(centers, selected)
+        for point in unselected:
+            self.assertFalse(self._contains_point(centers, point))
+        for point in stations:
+            self.assertTrue(any(self._contains_point(collection.get_offsets(), point) for collection in plotted))
+        from matplotlib.patches import PathPatch
+        self.assertFalse(any(isinstance(artist, PathPatch) for artist in ax.get_children()))
+        callouts = [text for text in ax.texts if text.get_text() == label]
+        self.assertEqual(len(callouts), 1)
+        callout = callouts[0]
+        np.testing.assert_allclose(callout.xy, label_position)
+        self.assertEqual(callout.get_ha(), "right")
+        self.assertEqual(callout.get_va(), "center")
+        self.assertIsNone(getattr(callout, "arrow_patch", None))
+        fig.canvas.draw()
+        before = ax.transData.transform(centers)
+        fig.set_size_inches(11.4, 4.2)
+        fig.canvas.draw()
+        centers = np.asarray(ring.get_offsets(), dtype=float)
+        np.testing.assert_allclose(centers, selected)
+        after = ring.get_offset_transform().transform(centers)
+        np.testing.assert_allclose(after, ax.transData.transform(centers))
+        self.assertFalse(np.allclose(before, after))
+        np.testing.assert_allclose(ring.get_sizes(), [169])
+        np.testing.assert_allclose(ax.transData.transform(callout.xy), ax.transData.transform(label_position))
+        plt.close(fig)
+        plt.close(plain_fig)
+
+        outside = FocusAnnotation(
+            label="Outside", observations=[(100.0, -50.0)], label_position=(80.0, -40.0),
+        )
+        inside_fig, inside = scatter([0, 1], [1, 2])
+        outside_fig, outside_ax = scatter([0, 1], [1, 2], focus=outside)
+        self.assertEqual(inside.get_xlim(), outside_ax.get_xlim())
+        self.assertEqual(inside.get_ylim(), outside_ax.get_ylim())
+        self.assertEqual(tuple(inside.dataLim.bounds), tuple(outside_ax.dataLim.bounds))
+        outside_ax.relim()
+        outside_ax.autoscale_view()
+        inside.relim()
+        inside.autoscale_view()
+        self.assertEqual(inside.get_xlim(), outside_ax.get_xlim())
+        self.assertEqual(inside.get_ylim(), outside_ax.get_ylim())
+        self.assertEqual(tuple(inside.dataLim.bounds), tuple(outside_ax.dataLim.bounds))
+        self.assertTrue(self._contains_point(self._focus_ring(outside_ax).get_offsets(), (100.0, -50.0)))
+        plt.close(inside_fig)
+        plt.close(outside_fig)
+
+    def test_scatter_focus_omission_preserves_single_point_and_rendering(self) -> None:
+        xs, ys = [0, 1, 2, 3], [1, 0, 2, 1]
+        default_fig, default = scatter(xs, ys, series=["A", "A", "B", "B"])
+        explicit_fig, explicit = scatter(xs, ys, series=["A", "A", "B", "B"], focus=None)
+
+        def state(ax):
+            return (
+                ax.get_xlim(), ax.get_ylim(), tuple(ax.dataLim.bounds),
+                [collection.get_offsets().tolist() for collection in ax.collections],
+                [collection.get_facecolors().tolist() for collection in ax.collections],
+                [collection.get_sizes().tolist() for collection in ax.collections],
+                [text.get_text() for text in ax.get_legend().get_texts()],
+                [text.get_text() for text in ax.texts],
+            )
+
+        self.assertEqual(state(default), state(explicit))
+        self.assertFalse(any(getattr(artist, "_figurestead_focus_rings", False) for artist in default.get_children()))
+        plt.close(default_fig)
+        plt.close(explicit_fig)
+
+        single = FocusAnnotation(1, 0, "sweet spot", offset=(18.0, -6.0))
+        self.assertIsNone(single.observations)
+        self.assertIsNone(single.label_position)
+        self.assertEqual(single.offset, (18.0, -6.0))
+        self.assertEqual(FocusAnnotation(27, 0.76, "sweet spot").offset, (42.0, -22.0))
+        with self.assertRaises(TypeError):
+            FocusAnnotation()
+        scatter_fig, scatter_ax = scatter(xs, ys, focus=single)
+        line_fig, line_ax = line(xs, ys, focus=single)
+        scatter_fig.canvas.draw()
+        line_fig.canvas.draw()
+
+        def callout(ax):
+            texts = [text for text in ax.texts if text.get_text() == "sweet spot"]
+            self.assertEqual(len(texts), 1)
+            text = texts[0]
+            return (
+                tuple(np.round(text.xy, 6)),
+                tuple(np.round(text.xyann, 6)),
+                text.get_fontsize(),
+                text.get_fontweight(),
+                tuple(text.get_fontfamily()),
+                text.get_ha(),
+                text.arrow_patch is not None,
+            )
+
+        self.assertEqual(callout(scatter_ax), callout(line_ax))
+        self.assertFalse(any(getattr(artist, "_figurestead_focus_rings", False) for artist in scatter_ax.get_children()))
+        plt.close(scatter_fig)
+        plt.close(line_fig)
+
+    def test_scatter_focus_rejects_invalid_input_before_axes(self) -> None:
+        selected = ((8.6, 7.9), (9.3, 8.2), (12.2, 9.8))
+
+        def group(**overrides):
+            fields = {
+                "label": "Ringed stations set new lows",
+                "observations": selected,
+                "label_position": (14.42, 7.38),
+            }
+            fields.update(overrides)
+            return FocusAnnotation(**fields)
+        rejected = (
+            (lambda: group(observations={(8.6, 7.9), (9.3, 8.2)}), r"FocusAnnotation\.observations: must be an ordered sequence"),
+            (lambda: group(observations=frozenset({(8.6, 7.9)})), r"FocusAnnotation\.observations: must be an ordered sequence"),
+            (lambda: group(observations={(8.6, 7.9): "Hoosier"}), r"FocusAnnotation\.observations: must be an ordered sequence"),
+            (lambda: group(observations=((i, i) for i in range(2))), r"FocusAnnotation\.observations: must be a list, tuple, or \(n, 2\) array"),
+            (lambda: group(observations="8.6 7.9"), r"FocusAnnotation\.observations: must be a list, tuple, or \(n, 2\) array"),
+            (lambda: group(observations=[]), r"FocusAnnotation\.observations: must contain at least one observation"),
+            (lambda: group(observations=np.ma.array([[8.6, 7.9]], mask=[[False, False]])),
+             r"FocusAnnotation\.observations: masked arrays are not currently supported"),
+            (lambda: group(observations=[(8.6, math.nan)]), r"FocusAnnotation\.observations\[0\]\[1\]: must be a finite real number"),
+            (lambda: group(observations=[(True, 7.9)]), r"FocusAnnotation\.observations\[0\]\[0\]: must be a finite real number"),
+            (lambda: group(observations=[(8.6, 7.9, 1.0)]), r"FocusAnnotation\.observations\[0\]: must be a pair"),
+            (lambda: group(label_position=None), r"FocusAnnotation\.label_position: an explicit observation list requires an author-chosen label position"),
+            (lambda: FocusAnnotation(label="only", label_position=(1, 2)), r"FocusAnnotation\.label_position: a label position requires an explicit observation list"),
+            (lambda: FocusAnnotation(8.6, 7.9, "both", observations=selected, label_position=(14.42, 7.38)),
+             r"FocusAnnotation\.observations: an explicit list marks those observations and no others"),
+            (lambda: group(label="  "), r"FocusAnnotation\.label: must be a non-empty string"),
+            (lambda: scatter([0, 1], [1, 2], focus=[(8.6, 7.9)]), r"scatter\.focus: must be a FocusAnnotation"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(math.nan, 1, "peak")), r"scatter\.focus\.x: must be a finite real number"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(1, math.inf, "peak")), r"scatter\.focus\.y: must be a finite real number"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(True, 1, "peak")), r"scatter\.focus\.x: must be a finite real number"),
+            (lambda: scatter([0, 1], [1, 2], focus=FocusAnnotation(1, 2, "peak", offset=(True, -1))), r"scatter\.focus\.offset\[0\]: must be a finite real number"),
+        )
+        for invoke, pattern in rejected:
+            with self.subTest(pattern=pattern):
+                self.assert_rejected_before_allocation(invoke, pattern)
+
+        fig, ax = plt.subplots()
+        ax.plot([0, 1], [2, 3], label="Existing")
+        ax.legend()
+        ax.set(title="Caller-owned", xlim=(-2, 4), ylim=(-1, 6))
+        before = (
+            ax.get_xlim(), ax.get_ylim(), tuple(ax.dataLim.bounds), ax.get_title(),
+            len(ax.lines), len(ax.collections), len(ax.artists), len(ax.texts),
+            tuple(text.get_text() for text in ax.get_legend().get_texts()),
+        )
+        for invoke, pattern in (
+            (lambda: scatter([8.6, 9.8], [7.9, 10.2], ax=ax, focus=FocusAnnotation(math.nan, 1, "peak")),
+             r"scatter\.focus\.x"),
+            (lambda: scatter([8.6, 9.8], [7.9, 10.2], ax=ax, focus=group(observations=set())),
+             r"FocusAnnotation\.observations"),
+            (lambda: line([0, 1], [1, 2], ax=ax, focus=group()),
+             r"line\.focus: an explicit observation list is supported on scatter only"),
+        ):
+            with self.subTest(pattern=pattern):
+                self.assert_rejected_before_allocation(invoke, pattern)
+                self.assertEqual(
+                    (
+                        ax.get_xlim(), ax.get_ylim(), tuple(ax.dataLim.bounds), ax.get_title(),
+                        len(ax.lines), len(ax.collections), len(ax.artists), len(ax.texts),
+                        tuple(text.get_text() for text in ax.get_legend().get_texts()),
+                    ),
+                    before,
+                )
+        contract = {"panels": [{"id": "p", "renderer": "scatter", "annotations": []}]}
+        with self.assertRaisesRegex(ValueError, r"FocusAnnotation\.observations is supported on scatter only"):
+            apply_scientific_pose(contract, focus={"p": group()})
+        self.assertEqual(contract["panels"][0]["annotations"], [])
+        posed = apply_scientific_pose(contract, focus={"p": FocusAnnotation(1, 2, "peak")})
+        self.assertEqual(posed["panels"][0]["annotations"][0]["x"], 1)
+        self.assertNotIn("observations", posed["panels"][0]["annotations"][0])
+        plt.close(fig)
+
     def test_valid_call_succeeds_after_rejected_input(self) -> None:
         self.assert_rejected_before_allocation(
             lambda: histogram([[1, 2], [3, 4]], labels=["only"]), r"histogram\.labels"
@@ -1427,6 +1673,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 79:
-        raise SystemExit(f"expected exactly 79 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 82:
+        raise SystemExit(f"expected exactly 82 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)

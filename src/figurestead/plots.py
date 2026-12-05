@@ -34,7 +34,9 @@ from ._ecdf import (
 from ._histogram_legend import histogram_legend
 from ._legend import authored_label, legend_entries
 from ._line_identity import IdentityLine, IdentityLegend, LINE_IDENTITIES, line_marker_indices
-from .presentation import FocusAnnotation, draw_focus_annotation, monotone_curve, resolve_pose
+from .presentation import (
+    FocusAnnotation, draw_focus_annotation, draw_observation_rings, monotone_curve, resolve_pose,
+)
 
 
 _STRING_LIKE = (str, bytes, bytearray)
@@ -775,9 +777,40 @@ def strip_summary(groups, values, *, series=None, series_slots=None,
     return fig, ax
 
 
+def _finite_focus_component(value, path: str) -> None:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)) or not np.isfinite(value):
+        raise _input_error(path, "must be a finite real number")
+
+
+def _require_scatter_focus(focus) -> None:
+    """Admit one focus annotation before axes are created or changed.
+
+    An explicit observation list is validated when the annotation is built.
+    Omitting that list keeps the single-point callout's coordinate rules.
+    """
+    if focus is None:
+        return
+    if not isinstance(focus, FocusAnnotation):
+        raise _input_error("scatter.focus", "must be a FocusAnnotation")
+    if focus.observations is not None:
+        return
+    _finite_focus_component(focus.x, "scatter.focus.x")
+    _finite_focus_component(focus.y, "scatter.focus.y")
+    if not isinstance(focus.label, str):
+        raise _input_error("scatter.focus.label", "must be a string")
+    offset = focus.offset
+    if (isinstance(offset, _STRING_LIKE) or isinstance(offset, (set, frozenset))
+            or isinstance(offset, Mapping) or np.ma.isMaskedArray(offset)
+            or not isinstance(offset, (tuple, list)) or len(offset) != 2):
+        raise _input_error("scatter.focus.offset", "must be a pair of finite real numbers")
+    _finite_focus_component(offset[0], "scatter.focus.offset[0]")
+    _finite_focus_component(offset[1], "scatter.focus.offset[1]")
+
+
 def scatter(x, y, *, series=None, series_slots=None, point_style=None,
             series_styles=None, draw_order=None, legend_order=None, spec=None,
-            theme="slipware", profile="deep_scope", ax=None):
+            theme="slipware", profile="deep_scope", ax=None,
+            focus: FocusAnnotation | None = None):
     """Draw paired finite numeric vectors; omitted series have no legend entry.
 
     ``series_slots`` optionally maps series keys to nonnegative integer slots
@@ -823,6 +856,15 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     reorders this call's handles only inside the positions they occupy.
     Colors, slots, resolved point styles, which points are drawn, and axis
     limits stay as they are.
+
+    ``focus`` optionally draws one ``FocusAnnotation``. Omitting it leaves
+    scatter rendering unchanged. A single point, with no observation list,
+    draws the existing focus callout. An explicit ``observations`` list marks
+    those coordinates with open rings and no others. The author supplies
+    ``label_position`` in data coordinates. The rings do not choose a caption
+    position, fit an enclosure, or change limits, data, series treatment, or
+    the legend. Invalid focus is rejected before caller-owned axes are created
+    or changed.
     """
     x = _numeric_array(x, path="scatter.x", dimensions=(1,))
     y = _numeric_array(y, path="scatter.y", dimensions=(1,))
@@ -846,6 +888,7 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     legend_order = _series_key_order(
         legend_order, path="scatter.legend_order", active=series_keys, series_slots=series_slots)
     spec = spec or PlotSpec("Scatter")
+    _require_scatter_focus(focus)
     theme, profile = resolve(theme, profile)
     fig, ax = ensure_axes(ax, note=bool(spec.note))
     style_axes(ax, theme, profile, spec)
@@ -863,6 +906,11 @@ def scatter(x, y, *, series=None, series_slots=None, point_style=None,
     _apply_point_legend(
         ax, theme, series_keys, owned, [label for label, _, _ in styles],
         draw_order, legend_order)
+    if focus is not None:
+        if focus.observations is None:
+            draw_focus_annotation(ax, focus, theme)
+        else:
+            draw_observation_rings(ax, focus, theme)
     add_note(ax, spec, theme)
     return fig, ax
 
@@ -967,6 +1015,8 @@ def line(x, ys, *, labels=None, series_slots=None, series_keys=None, line_styles
         raise _input_error("line.marker_stride", "sparse cadence is unsupported with explicit presentation poses")
     if np.isnan(ys).any() and presentation is not None:
         raise _input_error("line.ys", "NaN breaks are unsupported with explicit presentation poses")
+    if focus is not None and isinstance(focus, FocusAnnotation) and focus.observations is not None:
+        raise _input_error("line.focus", "an explicit observation list is supported on scatter only")
     fig, ax = ensure_axes(ax, note=bool(spec.note))
     previous = getattr(ax, '_figurestead_direct_labels', None)
     if previous is not None:
