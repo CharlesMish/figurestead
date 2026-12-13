@@ -1801,6 +1801,188 @@ class PythonPlotInputRegression(unittest.TestCase):
         self.assertNotIn("observations", posed["panels"][0]["annotations"][0])
         plt.close(fig)
 
+    def test_positional_metadata_rejects_sets_before_axes(self) -> None:
+        """A set is not a position. Acceptance is the defect, whatever hash order does.
+
+        The previous implementation passed these containers to ``list()``. A
+        subclass that fails on iteration is the negative control for that path:
+        rejection has to happen first. Sorting is not a repair.
+        """
+
+        class _UnreadableSet(set):
+            def __iter__(self):
+                raise AssertionError("positional metadata was iterated")
+
+        class _UnreadableFrozen(frozenset):
+            def __iter__(self):
+                raise AssertionError("positional metadata was iterated")
+
+        x, rows = [0, 1], [[1, 2], [9, 8]]
+        matrix = [[1, 2], [3, 4]]
+        containers = (
+            ("set", set),
+            ("frozenset", frozenset),
+            ("set subclass", _UnreadableSet),
+            ("frozenset subclass", _UnreadableFrozen),
+        )
+        fig, owned = plt.subplots()
+        owned.plot([0, 1], [0, 1], color="black")
+        owned.set_xlim(-3, -2)
+        owned.set_ylim(-5, -4)
+        owned.set_title("caller-owned")
+        before = (
+            owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+            owned.get_facecolor(), owned.get_title(),
+            [artist.get_xydata().tolist() for artist in owned.lines],
+            len(owned.collections), len(owned.patches), len(owned.texts),
+            [tick.get_text() for tick in owned.get_xticklabels()],
+            [tick.get_text() for tick in owned.get_yticklabels()],
+        )
+
+        def rejected(container):
+            labels = container(["Measured", "Projected"])
+            keys = container(["meas", "proj"])
+            slots = container([0, 1])
+            xlabels = container(["c0", "c1"])
+            ylabels = container(["r0", "r1"])
+            order = container(["early", "late"])
+            return (
+                ("line.labels", labels, "Measured", lambda labels=labels: line(
+                    x, rows, labels=labels, ax=owned),
+                 r"line\.labels: must be an ordered sequence"),
+                ("line.series_keys", keys, "meas", lambda keys=keys: line(
+                    x, rows, labels=["Measured", "Projected"],
+                    series_keys=keys, line_styles={"proj": "dash"}, ax=owned),
+                 r"line\.series_keys: must be an ordered sequence"),
+                ("line.series_slots", slots, 0, lambda slots=slots: line(
+                    x, rows, series_slots=slots, ax=owned),
+                 r"line\.series_slots: must be an ordered sequence"),
+                ("histogram.labels", labels, "Measured", lambda labels=labels: histogram(
+                    [[1, 2], [9, 8]], labels=labels, ax=owned),
+                 r"histogram\.labels: must be an ordered sequence"),
+                ("heatmap.xlabels", xlabels, "c0", lambda xlabels=xlabels: heatmap(
+                    matrix, xlabels=xlabels, ax=owned),
+                 r"heatmap\.xlabels: must be an ordered sequence"),
+                ("heatmap.ylabels", ylabels, "r0", lambda ylabels=ylabels: heatmap(
+                    matrix, ylabels=ylabels, ax=owned),
+                 r"heatmap\.ylabels: must be an ordered sequence"),
+                ("strip_summary.order", order, "early", lambda order=order: strip_summary(
+                    ["late", "early"], [9, 1], order=order, ax=owned),
+                 r"strip_summary\.order: must be an ordered sequence of unique categories"),
+            )
+
+        for kind, container in containers:
+            for field, payload, member, invoke, pattern in rejected(container):
+                with self.subTest(kind=kind, field=field):
+                    self.assertEqual(len(payload), 2)
+                    self.assertIn(member, payload)
+                    self.assert_rejected_before_allocation(invoke, pattern)
+                    self.assertEqual(len(payload), 2)
+                    self.assertIn(member, payload)
+        self.assertEqual(
+            (
+                owned.get_xlim(), owned.get_ylim(), owned.get_xlabel(), owned.get_ylabel(),
+                owned.get_facecolor(), owned.get_title(),
+                [artist.get_xydata().tolist() for artist in owned.lines],
+                len(owned.collections), len(owned.patches), len(owned.texts),
+                [tick.get_text() for tick in owned.get_xticklabels()],
+                [tick.get_text() for tick in owned.get_yticklabels()],
+            ),
+            before,
+        )
+        plt.close(fig)
+
+    def test_positional_metadata_preserves_ordered_identity(self) -> None:
+        """Written order stays attached through a real draw.
+
+        Strip ``order`` moves whole categories. It does not rename a numeric row.
+        Keyed ``line_styles`` and scatter ``series_slots`` stay mappings.
+        """
+        from figurestead import get_theme
+
+        theme = get_theme("slipware")
+        x, rows = [0, 1], [[1, 2], [9, 8]]
+
+        fig, ax = line(x, rows)
+        fig.canvas.draw()
+        self.assertEqual(
+            [(artist.get_label(), list(map(float, artist.get_ydata()))) for artist in ax.lines],
+            [("series 1", [1.0, 2.0]), ("series 2", [9.0, 8.0])],
+        )
+        plt.close(fig)
+
+        fig, ax = line(
+            x, rows, labels=["Measured", "Projected"], series_keys=["meas", "proj"],
+            series_slots=[1, 0], line_styles={"proj": "dash"},
+        )
+        fig.canvas.draw()
+        self.assertEqual(
+            [(artist.get_label(), artist.get_linestyle(), artist.get_color(),
+              list(map(float, artist.get_ydata()))) for artist in ax.lines],
+            [
+                ("Measured", "-", theme.series[1], [1.0, 2.0]),
+                ("Projected", "--", theme.series[0], [9.0, 8.0]),
+            ],
+        )
+        plt.close(fig)
+
+        for labels in (("Measured", "Projected"), np.array(["Measured", "Projected"])):
+            with self.subTest(labels=type(labels).__name__):
+                fig, ax = line(x, rows, labels=labels, series_keys=("meas", "proj"),
+                               series_slots=np.array([0, 0]), line_styles={"meas": "dot"})
+                fig.canvas.draw()
+                self.assertEqual([artist.get_label() for artist in ax.lines], ["Measured", "Projected"])
+                self.assertEqual([artist.get_linestyle() for artist in ax.lines], [":", "-"])
+                self.assertEqual([artist.get_color() for artist in ax.lines], [theme.series[0], theme.series[0]])
+                self.assertEqual(list(map(float, ax.lines[0].get_ydata())), [1.0, 2.0])
+                self.assertEqual(list(map(float, ax.lines[1].get_ydata())), [9.0, 8.0])
+                plt.close(fig)
+
+        fig, ax = line(x, rows, labels=["_Measured", "Projected"])
+        fig.canvas.draw()
+        self.assertEqual([artist.get_label() for artist in ax.lines], ["_Measured", "Projected"])
+        self.assertEqual(list(map(float, ax.lines[0].get_ydata())), [1.0, 2.0])
+        plt.close(fig)
+
+        fig, ax = histogram([[1, 2], [9, 8]], labels=["Measured", "Projected"])
+        fig.canvas.draw()
+        self.assertEqual(
+            [text.get_text() for text in ax.get_legend().get_texts()],
+            ["Measured · 1.5", "Projected · 8.5"],
+        )
+        plt.close(fig)
+
+        fig, ax = heatmap([[1, 2], [3, 4]], xlabels=["c0", "c1"], ylabels=("r0", "r1"))
+        fig.canvas.draw()
+        self.assertEqual([tick.get_text() for tick in ax.get_xticklabels()], ["c0", "c1"])
+        self.assertEqual([tick.get_text() for tick in ax.get_yticklabels()], ["r0", "r1"])
+        plt.close(fig)
+
+        fig, ax = strip_summary(["late", "early"], [9, 1])
+        fig.canvas.draw()
+        self.assertEqual([tick.get_text() for tick in ax.get_xticklabels()], ["late", "early"])
+        plt.close(fig)
+
+        fig, ax = strip_summary(["late", "early"], [9, 1], order=["early", "late"])
+        fig.canvas.draw()
+        self.assertEqual([tick.get_text() for tick in ax.get_xticklabels()], ["early", "late"])
+        by_value = {}
+        for collection in ax.collections:
+            for xpos, ypos in collection.get_offsets():
+                by_value[round(float(ypos))] = float(xpos)
+        self.assertLess(by_value[1], 0.5)
+        self.assertGreater(by_value[9], 0.5)
+        plt.close(fig)
+
+        fig, ax = scatter(
+            [0, 1], [2, 9], series=["meas", "proj"], series_slots={"proj": 1, "meas": 0},
+        )
+        fig.canvas.draw()
+        labelled = [artist.get_label() for artist in ax.collections
+                    if getattr(artist, "_figurestead_authored_label", False)]
+        self.assertEqual(labelled, ["meas", "proj"])
+        plt.close(fig)
+
     def test_valid_call_succeeds_after_rejected_input(self) -> None:
         self.assert_rejected_before_allocation(
             lambda: histogram([[1, 2], [3, 4]], labels=["only"]), r"histogram\.labels"
@@ -1814,6 +1996,6 @@ class PythonPlotInputRegression(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PythonPlotInputRegression)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if result.testsRun != 82:
-        raise SystemExit(f"expected exactly 82 Python input-validation cases, ran {result.testsRun}")
+    if result.testsRun != 84:
+        raise SystemExit(f"expected exactly 84 Python input-validation cases, ran {result.testsRun}")
     raise SystemExit(0 if result.wasSuccessful() else 1)
