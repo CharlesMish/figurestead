@@ -210,9 +210,9 @@ sample of 1,501 distinct values. `render("ecdf", values=...)` calls this plotter
 
 `line` `labels`, `series_keys`, and `series_slots`, `histogram` `labels`,
 heatmap `xlabels` and `ylabels`, and `strip_summary` `order` are positional.
-A set or frozenset, including a subclass, is rejected before a figure is
-created or caller-owned axes are changed. The values are not sorted. Write
-a list when the position matters:
+Published Python 0.9.0a8 accepts a set or frozenset in these seven fields.
+That acceptance can silently produce an unintended positional assignment.
+Use an ordered list or tuple:
 
 ```python
 line([0, 1], [[1, 2], [9, 8]],
@@ -225,6 +225,9 @@ The first row stays Measured, with y `[1, 2]` and a solid stroke. The second
 row stays Projected, with y `[9, 8]` and a dash. `line_styles` and scatter
 `series_slots` remain keyed mappings. `strip_summary` `order` places whole
 categories on the x axis; it does not rename a numeric row.
+
+The unreleased source change rejects a set or frozenset, including a
+subclass, before figure creation or axes mutation.
 
 Do not pass mismatched vectors, silently discard missing observations, or treat
 these examples as statistical analysis. `order` must include every observed
