@@ -174,8 +174,17 @@ def _ordered_ecdf_rows(value, *, path: str, expected: int) -> list:
 
 
 def _metadata(value, *, path: str, expected: int) -> list:
+    """Positional metadata in the caller's written order.
+
+    A set or frozenset, including a subclass, has no written position. Reject
+    it before iteration so hash order cannot assign a label, key, slot, or
+    axis name. Sorting is not a repair.
+    """
     if isinstance(value, _STRING_LIKE):
         raise _input_error(path, f"must be a non-string sequence with exactly {expected} entries")
+    if isinstance(value, (set, frozenset)):
+        # Reject before list() so hash order cannot become a positional assignment.
+        raise _input_error(path, "must be an ordered sequence")
     try:
         result = list(value)
     except TypeError as exc:
@@ -186,8 +195,17 @@ def _metadata(value, *, path: str, expected: int) -> list:
 
 
 def _explicit_order(value, *, observed: Sequence) -> list:
+    """Category positions for ``strip_summary.order``.
+
+    A set or frozenset, including a subclass, is rejected before iteration.
+    Hash order would move entire categories. It is not repaired by sorting,
+    and it does not relabel a numeric row.
+    """
     if isinstance(value, _STRING_LIKE):
         raise _input_error("strip_summary.order", "must be a non-string sequence of unique categories")
+    if isinstance(value, (set, frozenset)):
+        # Reject before list() so hash order cannot move entire categories.
+        raise _input_error("strip_summary.order", "must be an ordered sequence of unique categories")
     try:
         order = list(value)
     except TypeError as exc:
@@ -634,6 +652,9 @@ def strip_summary(groups, values, *, series=None, series_slots=None,
     """Jittered categorical points with class-level median bars.
 
     An explicit order must be unique and include every observed group.
+    A set or frozenset, including a subclass, is rejected before axes change.
+    ``order=["early", "late"]`` places those whole categories; hash order is
+    not sorted into a sequence, and this argument does not relabel a row.
     Omitted series are anonymous and do not contribute legend entries.
     Counts occupy a separate row between the bottom axis and category labels;
     they do not consume data space or change the y limits.
@@ -993,6 +1014,11 @@ def line(x, ys, *, labels=None, series_slots=None, series_keys=None, line_styles
     positions. Carry the original slots when filtering or reordering rows, e.g.
     ``series_slots=[1, 2]`` retains the second/third colors and square/triangle
     default markers. Labels are display text only; duplicates are permitted.
+    ``labels``, ``series_keys``, and ``series_slots`` assign by written
+    position. A set or frozenset, including a subclass, is rejected before
+    axes change.
+    ``labels=["Measured", "Projected"]`` keeps the first row named Measured.
+    ``line_styles`` stays a mapping from series keys to rhythms.
 
     Slots may repeat and have no upper bound. Colors, optional theme edges, and
     markers each cycle modulo their own sequence length: the default marker
@@ -1198,6 +1224,9 @@ def histogram(values, *, labels=None, bins=20, shared_bins=False, stat="count",
 
     A flat numeric sequence is one dataset. A nested sequence contains one
     one-dimensional dataset per entry. Supplied labels must match that count.
+    A set or frozenset, including a subclass, is rejected.
+    ``labels=["Measured", "Projected"]`` names the datasets in that written
+    order.
     Multi-dataset median rules inherit dataset color; the paired legend reports
     dataset labels and median values. Coincident medians are not displaced.
     A single dataset retains summary_core and its existing legend behavior.
@@ -1448,7 +1477,12 @@ def ecdf(values, *, labels=None, series_slots=None, series_keys=None, line_style
 
 def heatmap(matrix, *, xlabels=None, ylabels=None, spec=None,
             theme="slipware", profile="deep_scope", ax=None):
-    """Draw a nonempty finite numeric matrix with optional axis labels."""
+    """Draw a nonempty finite numeric matrix with optional axis labels.
+
+    ``xlabels`` and ``ylabels`` follow written column and row order. A set or
+    frozenset, including a subclass, is rejected before the axes change.
+    ``xlabels=["c0", "c1"]`` labels the columns in that order.
+    """
     matrix = _numeric_array(matrix, path="heatmap.matrix", dimensions=(2,))
     if xlabels is not None:
         xlabels = _metadata(xlabels, path="heatmap.xlabels", expected=matrix.shape[1])
