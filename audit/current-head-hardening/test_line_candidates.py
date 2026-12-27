@@ -19,7 +19,7 @@ from matplotlib.path import Path as MplPath
 from matplotlib.transforms import IdentityTransform
 from matplotlib.collections import PathCollection
 import numpy as np
-from figurestead import line
+from figurestead import PlotSpec, line
 from figurestead import _line_identity as subject
 import _line_identity_reference as reference
 
@@ -51,7 +51,8 @@ def fixtures():
 
 
 def figure(x, y, slot=0, stride=1, rhythm="solid", dpi=100, scale=None):
-    fig, ax = line(x, y, series_slots=[slot], marker_stride=stride,
+    # This mark-only raster shrinks below the height needed for a heading.
+    fig, ax = line(x, y, spec=PlotSpec(""), series_slots=[slot], marker_stride=stride,
                    series_keys=["trace"], line_styles={"trace": rhythm})
     fig.set_size_inches(5, 3)
     fig.set_dpi(dpi)

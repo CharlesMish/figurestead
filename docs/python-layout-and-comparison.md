@@ -25,6 +25,41 @@ There is no plotter `figsize=` argument. Figure size is measured in inches;
 export DPI controls raster resolution. Direct labels support ordinary figure
 resizing but retain their [bounded layout contract](direct-series-labels.md).
 
+## Title and focus bounds
+
+**Python source only.** The published 0.9.0a8 wheel predates this check.
+At draw time the renderer measures the visible Figurestead title and focus
+labels against the output page, including on axes you supply. A label can
+extend beyond the axes if it fits on the page. If it crosses an edge,
+`ValueError` identifies the field and edge. The check preserves the wording,
+placement and data limits.
+
+For a long title, shorten the claim or widen the figure. For a top edge
+failure, increase the height or reserve more space above the axes. For a
+callout at the right endpoint, a negative horizontal offset puts the text
+to its left. Offsets are in points.
+
+```python
+from figurestead import FocusAnnotation, PlotSpec, line, save_figure
+
+fig, ax = line([0, 1, 2], [[42, 53, 78]],
+               spec=PlotSpec("Output rose across three trials"),
+               focus=FocusAnnotation(2, 78, "78 units", offset=(-42, -22)))
+save_figure(fig, "trials.png", dpi=150)
+save_figure(fig, "trials.svg")
+```
+
+For a shared scatter ring label, move `label_position` in data coordinates.
+Use [safe path exports](#safe-path-exports-090a5) to keep an existing file
+intact on failure. Direct `fig.savefig()` can leave a partial file. An
+automatic tight crop may enlarge the page. The final crop still has to fit
+the measured text. Check each intended format after resizing.
+
+The check covers Matplotlib's reported text or annotation box, including
+a callout's leader. It does not detect collisions inside the page, measure
+decorative strokes, validate arbitrary caller annotations or recover
+annotations Matplotlib suppresses when their anchors are out of view.
+
 ## Calendar labels on numeric x
 
 `line()` accepts real numeric x, so convert dates before calling it. This recipe

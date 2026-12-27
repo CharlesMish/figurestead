@@ -38,6 +38,9 @@ notes wrap using measured font metrics and fail explicitly when available space
 is insufficient; optional signatures use spare space or are omitted. Caller-owned
 axes keep caller-owned margins. See [layout and safe exports](python-layout-and-comparison.md).
 
+The [title and focus bounds check](python-layout-and-comparison.md#title-and-focus-bounds)
+is available in source after 0.9.0a8.
+
 ## Literal dollars and intentional MathText
 
 Python text uses Matplotlib's MathText interpretation of paired unescaped `$`.

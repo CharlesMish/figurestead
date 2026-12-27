@@ -14,8 +14,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.artist import Artist
+from matplotlib.text import Annotation
+from matplotlib.transforms import Bbox
+from PIL import Image
 
-from figurestead import PlotSpec, line, save_figure
+from figurestead import FocusAnnotation, PlotSpec, line, save_figure, scatter
 from figurestead import _export
 
 
@@ -308,6 +311,170 @@ class SafeExportTests(unittest.TestCase):
                 self.assert_directory(target)
                 self.assertFalse(matplotlib.rcParams["svg.image_inline"])
                 target.unlink()
+
+
+# Reduced cases from the December field studies. Only the endpoint, limits,
+# title and figure dimensions matter for these checks.
+PRICE = r"2024: \$78/kWh"
+WIND = ("Great Falls' 2026 gusts mostly ran below the usual day, "
+        "except a few short events led by Sep 2 (36.7 m/s)")
+
+
+def battery():
+    fig, ax = line(
+        [1991, 2024], [[9200, 78]], theme="lavender_fog_notebook",
+        spec=PlotSpec("Lithium-ion cell prices fell from 1991 to 2024"),
+        focus=FocusAnnotation(2024, 78, PRICE),
+    )
+    ax.set_yscale("log")
+    ax.set_ylim(50, 15000)
+    ax.set_xlim(1989.5, 2025.5)
+    return fig, next(t for t in ax.texts if isinstance(t, Annotation))
+
+
+def wind():
+    fig, ax = plt.subplots(figsize=(10, 7.2))
+    fig.subplots_adjust(bottom=0.26)
+    line([0, 1, 96], [[11.6, 36.7, 13]], ax=ax,
+         spec=PlotSpec(WIND, "Sep 1 to Dec 6, NOAA GHCN-Daily USW00024143"))
+    return fig, ax._left_title
+
+
+CASES = (("focus", battery, PRICE), ("title", wind, WIND))
+
+
+class ExportIntegrityTests(unittest.TestCase):
+    def tearDown(self):
+        plt.close("all")
+
+    def assert_inside(self, fig, artist, expected):
+        fig.canvas.draw()
+        self.assertTrue(artist.get_visible())
+        self.assertEqual(artist.get_text(), expected)
+        box = artist.get_window_extent(fig.canvas.get_renderer())
+        self.assertGreater(box.width, 0)
+        self.assertGreater(box.height, 0)
+        self.assertTrue(fig.bbox.contains(*box.p0))
+        self.assertTrue(fig.bbox.contains(*box.p1))
+
+    def test_draw_rechecks_after_resize_and_recovers(self):
+        for field, make, expected in CASES:
+            with self.subTest(field=field):
+                fig, artist = make()
+                original = fig.get_size_inches().copy()
+                fig.set_size_inches(16, original[1])
+                self.assert_inside(fig, artist, expected)
+                fig.set_size_inches(original)
+                # Layout-only probes must remain available for planning repairs.
+                fig.draw_without_rendering()
+                with self.assertRaisesRegex(ValueError, "(?i)" + field + ".*right"):
+                    fig.canvas.draw()
+                fig.set_size_inches(16, original[1])
+                self.assert_inside(fig, artist, expected)
+
+    def test_failed_export_is_atomic_and_same_figure_can_retry(self):
+        for field, make, expected in CASES:
+            for fmt in ("png", "svg"):
+                with self.subTest(field=field, fmt=fmt), tempfile.TemporaryDirectory() as folder:
+                    # No prior Agg draw. Each renderer must detect its own overflow.
+                    fig, artist = make()
+                    artist.set_gid("protected-text")
+                    target = Path(folder) / f"{field}.{fmt}"
+                    with self.assertRaisesRegex(ValueError, "(?i)" + field):
+                        save_figure(fig, target, dpi=150)
+                    self.assertEqual(list(target.parent.iterdir()), [])
+                    target.write_bytes(b"keep this export")
+                    with self.assertRaisesRegex(ValueError, "(?i)" + field):
+                        save_figure(fig, target, dpi=150)
+                    self.assertEqual(target.read_bytes(), b"keep this export")
+                    self.assertEqual(list(target.parent.iterdir()), [target])
+                    self.assertEqual(artist.get_text(), expected)
+
+                    fig.set_size_inches(16, fig.get_figheight())
+                    self.assertEqual(save_figure(fig, target, dpi=150), target)
+                    self.assertEqual(list(target.parent.iterdir()), [target])
+                    if fmt == "png":
+                        with Image.open(target) as image:
+                            self.assertEqual(image.width, 2400)
+                            image.verify()
+                    else:
+                        self.assertIsNotNone(ET.parse(target).find(".//*[@id='protected-text']"))
+                    self.assert_inside(fig, artist, expected)
+
+    def test_author_can_repair_wording_or_offset_at_original_size(self):
+        fig, title = wind()
+        title.set_text("Great Falls peak gust reached 36.7 m/s on Sep 2")
+        self.assert_inside(fig, title, "Great Falls peak gust reached 36.7 m/s on Sep 2")
+        fig, label = battery()
+        label.set_position((-42, -22))
+        label.set_ha("right")
+        self.assert_inside(fig, label, PRICE)
+
+    def test_tight_expansion_and_explicit_crop_use_the_actual_output_frame(self):
+        for fmt in ("png", "svg"):
+            for field, make, _ in CASES:
+                with self.subTest(field=field, fmt=fmt):
+                    fig, _ = make()
+                    # The intermediate measurement canvas is too small. The
+                    # final automatic crop includes the protruding artist.
+                    stream = io.BytesIO()
+                    fig.savefig(stream, format=fmt, bbox_inches="tight", pad_inches=0)
+                    self.assertTrue(stream.getvalue())
+                    with self.assertRaisesRegex(ValueError, "(?i)" + field):
+                        fig.savefig(io.BytesIO(), format=fmt)
+            with self.subTest(crop=fmt):
+                fig, ax = line([0, 1], [[1, 2]], spec=PlotSpec("Title", signature=""))
+                fig.set_size_inches(10, 6)
+                fig.savefig(io.BytesIO(), format=fmt)
+                with self.assertRaisesRegex(ValueError, r"PlotSpec\.title"):
+                    fig.savefig(io.BytesIO(), format=fmt, bbox_inches=Bbox.from_bounds(0, 0, 10, 4))
+                fig.savefig(io.BytesIO(), format=fmt)
+
+    def test_vertical_and_left_overflow_on_supplied_axes(self):
+        for offset in [(-600, 0), (0, 600), (0, -600)]:
+            with self.subTest(offset=offset):
+                fig, ax = plt.subplots(figsize=(6, 5))
+                line([0, 1, 2], [[0, 1, 2]], ax=ax,
+                     focus=FocusAnnotation(1, 1, "Middle", offset=offset))
+                limits = ax.get_xlim(), ax.get_ylim()
+                with self.assertRaisesRegex(ValueError, r"FocusAnnotation\.label.*offset"):
+                    fig.canvas.draw()
+                self.assertEqual(limits, (ax.get_xlim(), ax.get_ylim()))
+        fig, _ = line([0, 1], [[0, 1]], spec=PlotSpec("A short title"))
+        fig.set_size_inches(8, 0.7)
+        with self.assertRaisesRegex(ValueError, r"PlotSpec\.title"):
+            fig.canvas.draw()
+
+    def test_grouped_focus_uses_current_position_and_visibility(self):
+        fig, ax = scatter([0, 1], [0, 1], focus=FocusAnnotation(
+            observations=((0, 0),), label="Two observations at this coordinate",
+            label_position=(0, 0)))
+        label = next(t for t in ax.texts if isinstance(t, Annotation))
+        for fmt in ("png", "svg"):
+            with self.subTest(fmt=fmt):
+                with self.assertRaisesRegex(ValueError, r"FocusAnnotation\.label.*label_position"):
+                    fig.savefig(io.BytesIO(), format=fmt)
+        label.set_visible(False)
+        fig.canvas.draw()
+        label.set_visible(True)
+        label.xy = (.85, .65)
+        label.set_position(label.xy)
+        self.assert_inside(fig, label, "Two observations at this coordinate")
+
+    def test_only_active_figurestead_text_is_checked(self):
+        fig, label = battery()
+        ax = label.axes
+        ax.annotate("Caller text", (2024, 78), xytext=(1000, 0), textcoords="offset points")
+        ax.set_xlim(1991, 2010)  # Matplotlib suppresses the off-view annotation.
+        fig.canvas.draw()
+        ax.set_xlim(1989.5, 2025.5)
+        with self.assertRaisesRegex(ValueError, r"FocusAnnotation\.label"):
+            fig.canvas.draw()
+        label.remove()
+        fig.canvas.draw()
+        ax.clear()
+        ax.set_title("Caller title " * 50, loc="left")
+        fig.canvas.draw()
 
 
 if __name__ == "__main__":
