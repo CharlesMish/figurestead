@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from figurestead import (  # noqa: E402
-    FocusAnnotation, apply_scientific_pose, available_plots, heatmap, histogram, line, scatter, strip_summary,
+    FocusAnnotation, PlotSpec, apply_scientific_pose, available_plots, heatmap, histogram, line, scatter, strip_summary,
 )
 from figurestead._ecdf import EcdfStep  # noqa: E402
 from figurestead.plots import ecdf  # noqa: E402
@@ -1392,7 +1392,8 @@ class PythonPlotInputRegression(unittest.TestCase):
 
         values = np.arange(1501, dtype=float)
         fig, ax = plt.subplots(figsize=(3, 2), dpi=72)
-        ecdf(values, ax=ax)
+        # Keep the 3 x 2 inch geometry stress case without a clipped heading.
+        ecdf(values, ax=ax, spec=PlotSpec(""))
         step = ax.lines[0]
         step.set_gid("ecdf-dense")
         fig.canvas.draw()

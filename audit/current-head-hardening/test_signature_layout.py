@@ -137,7 +137,8 @@ class SignatureLayoutTests(unittest.TestCase):
                     plt.close(fig)
 
     def test_resize_omits_and_restores_without_accumulating_artists(self):
-        fig, ax = self.make(spec=PlotSpec("T", xlabel="Sampling day"))
+        # Isolate optional branding even at 0.7 inches high.
+        fig, ax = self.make(spec=PlotSpec("", xlabel="Sampling day"))
         signature = self.signature(ax)
         count = len(ax.get_children()), len(fig.artists)
         position = ax.get_position(original=True).bounds

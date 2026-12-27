@@ -279,6 +279,8 @@ class StripCountLayoutTests(unittest.TestCase):
         self.assertEqual(ax.get_ylim(), original_limits)
         self.assertEqual(ax.get_position().bounds, original_position)
 
+        # Make room for the new top tick row beneath the heading.
+        fig.subplots_adjust(top=.76)
         # Hidden bottom ticks must not hide count ink from footer placement.
         ax.tick_params(axis='x', labelbottom=False, labeltop=True)
         ax.set_xlabel('')

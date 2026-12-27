@@ -228,7 +228,8 @@ class NoteLayoutTests(unittest.TestCase):
                 self.assertEqual(ax.get_position(original=True).bounds, position)
                 self.assertEqual((ax.get_xlim(), ax.get_ylim()), domains)
 
-                fig.subplots_adjust(bottom=.45)
+                # At this height the title also needs extra headroom.
+                fig.subplots_adjust(bottom=.45, top=.80)
                 self.export(fig, fmt)
                 self.assertEqual((ax.get_xlim(), ax.get_ylim()), domains)
                 self.assertEqual(fig.subplotpars.bottom, .45)

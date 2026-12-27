@@ -257,6 +257,7 @@ def draw_focus_annotation(ax, focus: FocusAnnotation, theme: Theme):
         arrowprops={"arrowstyle": "-", "color": fill, "linewidth": 1.25},
         ha="left" if focus.offset[0] >= 0 else "right", va="center", zorder=9,
     )
+    annotation._figurestead_focus_label = True
     annotation.set_path_effects([pe.Stroke(linewidth=2.4, foreground=theme.field), pe.Normal()])
     return annotation
 

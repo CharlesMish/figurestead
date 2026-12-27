@@ -12,6 +12,7 @@ import numpy as np
 
 from .profiles import PROFILES, Profile, get_profile
 from .themes import Theme, get_theme
+from ._text_bounds import TextBounds
 from ._legend import legend_entries, legend_handlers, literal_legend
 
 
@@ -86,6 +87,8 @@ def style_axes(ax, theme: Theme, profile: Profile, spec: PlotSpec, *, atmosphere
                                 fontfamily=profile.title_family,
                                 fontweight="normal" if any(profile is shipped for shipped in _REGULAR_TITLE_PROFILES) else "medium",
                                 pad=18)
+    if not any(isinstance(a, TextBounds) for a in ax.artists):
+        TextBounds(ax, title_artist)
     if theme.primary_edge:
         title_artist.set_path_effects([pe.Stroke(linewidth=1.4, foreground=theme.primary_edge), pe.Normal()])
     if spec.subtitle:
