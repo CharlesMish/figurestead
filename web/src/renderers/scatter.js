@@ -11,7 +11,8 @@ export function prepareScatter(contract) {
 }
 
 export function drawScatter(context, env) {
-  const { contract, prepared, layout, progress, settled } = env, presentation = contract.presentation ?? {}; const scales = numericScales(prepared.points, contract.data, layout, { domains: env.domains });
+  const { contract, prepared, layout, progress, settled } = env, presentation = contract.presentation ?? {};
+  const scales = numericScales(prepared.points, contract, layout, { domains: env.domains });
   drawAxes(context, { config: contract, layout, scales, xTicks: scales.xTicks, yTicks: scales.yTicks });
   prepared.points.forEach((point) => { const style = styleForSeries(env, point.series, point.colorIndex), state = pointMotionState(point, progress, scales, layout.plot); if (contract.view?.motion === "semantic") { state.x = state.finalX; state.y = state.finalY; } drawScopePoint(context, state, { color: style.color, edge: style.edge, radius: Math.max(3.5, Math.sqrt(contract.profile.markerSize) * 0.64 * layout.scale) * (presentation.markerScale ?? 1), trailAlpha: contract.motion.trailAlpha, settled: settled || contract.view?.motion === "semantic", shape: style.glyph }); });
   if (contract.data.summary === "linear_fit") {

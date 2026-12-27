@@ -75,6 +75,7 @@ const median = dates.map((_, i) => 13 + (i % 5) / 4);
 gust.splice(63, 3, 12.5, null, 16.5);
 median.splice(63, 3, 13.2, 14.3, 14.35);
 const daily = check(lines(dates, { gust, median }, 1, 'time'));
+assert.deepEqual(daily.visible.axes.xTicks.map(tick => tick.label), ['2026-09', '2026-10', '2026-11', '2026-12']);
 for (const [key, pointCount, edgeCount] of [['gust', 96, 94], ['median', 97, 96]]) {
   assert.equal(pointsOf(daily.terminal).filter(p => p[1] === key).length, pointCount);
   assert.equal(edgesOf(daily.terminal).filter(e => e[1] === key).length, edgeCount);
@@ -105,7 +106,9 @@ const repeated = lines([0, 1, 1, 2], { a: [0, null, 2, 3] });
 assert.match(check(repeated).terminal.factualSummary, /1 \(row 2\)/);
 const t = dates[64];
 const short = lines([t, t + 2, t + 4], { a: [0, null, 2] }, 1, 'time');
-assert.match(compileTerminalScene(short).panels[0].factualSummary, /00:00:00\.002Z/);
+const milliseconds = check(short);
+assert.deepEqual(milliseconds.visible.axes.xTicks.map(tick => tick.value), [t, t + 1, t + 2, t + 3, t + 4]);
+assert.match(milliseconds.terminal.factualSummary, /00:00:00\.002Z/);
 
 // Negative control: deleting Nov 4 globally gains one gust edge and loses
 // one median edge. Both charts have 190 edges, only one preserves adjacency.

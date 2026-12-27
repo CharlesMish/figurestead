@@ -42,15 +42,16 @@ with an insufficient-category-space message. Enlarge the host or shorten the
 authored labels; a rejected `setConfig()` leaves the existing figure intact.
 This does not change category values, their ordering, or numeric-axis labels.
 
-Published in alpha.8: numeric tick labels preserve the values they
-name, and UTC labels include the date and time components of the actual tick
-instant, including `Z`. Canvas and SVG paint that full text. A figure that
-cannot fit it rejects with an insufficient-numeric-tick-space error instead of
-abbreviating coordinates. Fractional-millisecond UTC coordinates raise
-`RangeError` rather than collapsing to one timestamp. Generated tick
-coordinates are unchanged, including the known repeated-coordinate case on a
-four-millisecond modern-epoch span. See
-[browser axis ticks](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/browser-axis-ticks.md).
+Published alpha.8 preserves numeric tick values in the label text. It still
+rounds epoch coordinates during selection, so a four-millisecond window can
+produce repeated ticks.
+
+**Source change after alpha.8.** Time axes now select UTC calendar boundaries
+and whole milliseconds. A four-millisecond window can show all five instants.
+On compact axes, Figurestead may show a coarser set of complete UTC labels.
+If even two selected labels cannot fit, enlarge the figure. Explicit fractional
+milliseconds still raise `RangeError` in `formatTimeTick`. See
+[browser axis ticks](https://github.com/CharlesMish/figurestead/blob/main/docs/browser-axis-ticks.md).
 
 Scatter and strip-summary SVG legends use the series glyph, stroked with the
 resolved edge or series color. Line legends keep their line samples. This does

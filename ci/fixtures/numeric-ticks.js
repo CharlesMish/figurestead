@@ -12,6 +12,8 @@ export const NUMERIC_TICK_CASES = Object.freeze([
   { name: "midnight", type: "time", domain: [t - 7200000, t + 7200000] },
   { name: "year-boundary", type: "time", domain: [Date.UTC(2023, 11, 31, 22), Date.UTC(2024, 0, 1, 2)] },
   { name: "multiple-years", type: "time", domain: [Date.UTC(2023, 0, 1), Date.UTC(2025, 2, 15)] },
+  { name: "great-falls", type: "time", domain: [Date.UTC(2026, 8, 1), Date.UTC(2026, 11, 6)] },
+  { name: "four-ms", type: "time", domain: [Date.UTC(2026, 10, 4), Date.UTC(2026, 10, 4) + 4] },
 ]);
 export function numericTickContract(theme, fixture, axis = "x", profile = "atlas") {
   const c = lineIdentityContract(theme), p = c.panels[0];

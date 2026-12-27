@@ -44,23 +44,32 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
       });
       const bounds = { left: Math.min(...lines.map(l => l.bounds.left)), right: Math.max(...lines.map(l => l.bounds.right)),
         top: Math.min(...lines.map(l => l.bounds.top)), bottom: Math.max(...lines.map(l => l.bounds.bottom)) };
-      if (bounds.left < rect.left || bounds.right > rect.right) return capacity(panelId, axis);
-      if (m.lines.length > 1 && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return capacity(panelId, axis);
       return { ...tick, numericDisplay: { lines, align, bounds } };
     });
-    // Repeated coordinates from the separately deferred generator defect are
-    // deliberately not deduplicated or reinterpreted by this formatting pass.
-    const ordered = [...result].sort((a, b) => axes[axis](a.value) - axes[axis](b.value));
-    for (let i = 1; i < ordered.length; i++) {
-      const a = ordered[i - 1], b = ordered[i];
-      if (a.value === b.value) continue;
-      if (axis === "x" && a.numericDisplay.bounds.right + gap > b.numericDisplay.bounds.left) return capacity(panelId, axis);
-      // One-line y labels keep the existing vertical layout contract. Extra UTC
-      // lines must not introduce new collisions on that axis.
-      if (axis === "y" && (a.numericDisplay.lines.length > 1 || b.numericDisplay.lines.length > 1)
-          && a.numericDisplay.bounds.bottom + gap > b.numericDisplay.bounds.top) return capacity(panelId, axis);
+
+    const fits = candidate => {
+      const ordered = [...candidate].sort((a, b) => axes[axis](a.value) - axes[axis](b.value));
+      return ordered.every(({ value, numericDisplay: { bounds, lines } }, i) => {
+        if (bounds.left < rect.left || bounds.right > rect.right) return false;
+        if ((type === "time" || lines.length > 1) && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return false;
+        if (!i) return true;
+        const previous = ordered[i - 1];
+        if (value === previous.value) return type !== "time";
+        if (axis === "x") return previous.numericDisplay.bounds.right + gap <= bounds.left;
+        return type !== "time" || previous.numericDisplay.bounds.bottom + gap <= bounds.top;
+      });
+    };
+    if (fits(result)) return result;
+    // A compact time axis can use a coarser regular subset. Preserve the
+    // first and last selected instants, complete labels and scale positions.
+    if (type === "time") {
+      for (let stride = 2; stride < result.length; stride++) {
+        if ((result.length - 1) % stride !== 0) continue;
+        const subset = result.filter((_, index) => index % stride === 0);
+        if (fits(subset)) return subset;
+      }
     }
-    return result;
+    return capacity(panelId, axis);
   };
   return { ...axes, xTicks: resolve("x"), yTicks: resolve("y") };
 }

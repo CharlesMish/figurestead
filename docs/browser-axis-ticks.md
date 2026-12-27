@@ -1,47 +1,55 @@
 # Browser numeric and UTC axis ticks
 
-Published in browser `0.9.0-alpha.8`. Published alpha.7 packages and their
-historical outputs remain unchanged. Published Python `0.9.0a8` is a separate
-package and does not replace this browser package. There is no browser empirical CDF.
+## UTC selection in source after browser 0.9.0-alpha.8
 
-Published alpha.8 resolves numeric tick labels as a set before measuring or
-painting them. Precision starts from tick spacing and increases until each label
-reads back to the actual numeric tick value. Distinct strings alone are not
-sufficient: ticks at 1040 and 1060 must not be labelled 1000 and 1100. Existing
-compact labels remain unchanged when they already represent their values exactly.
+With five requested ticks, a daily series from September 1 through December 6,
+2026 now gets September, October, November and December 1 at 00:00 UTC.
+The same four boundaries appear with the default domain padding. Tick positions
+follow elapsed time, including the different lengths of the months. A calendar
+tick doesn't imply an observation at that instant.
 
-UTC labels include the date/time components needed to identify the actual tick
-instant at JavaScript Date's millisecond precision. An intraday axis therefore
-includes time, and `Z` makes its UTC interpretation explicit. Longer ISO labels
-can use two lines at the date/time boundary; joining those lines gives the full
-resolved label. No local-time conversion is introduced.
+```js
+const t = Date.UTC(2026, 10, 4);
+timeTicks([t, t + 4], 5).map(value => value - t); // [0, 1, 2, 3, 4]
+timeTicks([t + 3, t + 7], 5).map(value => value - t); // [3, 4, 5, 6, 7]
+timeTicks([0, 2], 5); // [0, 1, 2]
+```
 
-Fractional-millisecond numeric tick coordinates cannot be faithfully formatted by
-JavaScript Date. They now raise `RangeError` explicitly rather than silently
-truncating distinct coordinates to the same timestamp. For example, the existing
-generator produces distinct half-millisecond ticks on `[0, 2]`; those coordinates
-are preserved, but their unsupported formatting rejects. This is separate from
-the repeated-coordinate generator defect below; sub-millisecond UTC formatting
-would require its own design.
+`timeTicks([start, end], count = 6)` returns distinct integer epoch milliseconds
+inside the closed domain, in domain order. The count is an upper bound between
+1 and 10,000 inclusive. Use epoch milliseconds, Date objects, ISO dates or
+timestamps with an explicit time zone for reproducible input.
 
-Canvas and SVG consume the same measured numeric text plan. Numeric ticks do not
-pass through categorical-label or legend abbreviation, and Canvas does not
-compress them with `fillText`'s optional maximum width. Full text participates in
-axis spacing. If it cannot fit without horizontal overlap or clipping (including
-the extra height of multiline UTC ticks), resolution raises
-`FiguresteadConfigError` with an `insufficient ... numeric tick space` message.
-Increase the figure size in that case. This does not introduce general compact
-layout support, automatic tick removal, or a new formatting option.
+- The selector tries increasingly coarse UTC intervals, from milliseconds
+  through days, Monday-based weeks, calendar months, quarters and years.
+  If no aligned interval gives at least two ticks within the budget, it uses
+  the first and last whole milliseconds inside the domain.
+- Fractional padding only limits which instants qualify. The original scale,
+  observations, gaps and domain are preserved. A count of one returns the first
+  representable instant. A single whole-millisecond instant returns one tick.
+- Invalid counts, endpoints outside the JavaScript Date range, and nonzero
+  spans containing too few whole milliseconds for a pair of requested ticks
+  raise `RangeError`. The formatter also rejects explicit fractional milliseconds.
 
-The public API, data, domains, generated tick coordinates and UTC interpretation
-are unchanged. Category tick treatment, legends, and the existing scientific
-semantics remain separate.
+## Layout and text
 
-## Deferred tick-generation defect
+Precision increases until every label reads back to its tick. For example,
+1040 and 1060 must retain those exact values. UTC labels use only the necessary
+date and time components. Times include `Z`. A label may wrap after `T`, and
+joining the lines reproduces the complete label.
 
-The existing generator rounds coordinates to twelve significant digits. A
-four-millisecond span around a modern epoch timestamp can consequently produce
-repeated coordinates. Formatting cannot recover coordinates already lost by that
-step. This correction deliberately preserves that behavior, records it in a
-regression, and does not deduplicate, regenerate, or invent replacement ticks.
-A separate coordinate-generation correction is required.
+Canvas and SVG share the measured tick plan. If a time axis is crowded, the
+layout tries a regular subset that retains the first and last selected ticks.
+For example, a narrow plot can show 0, 2 and 4 ms while all five observations
+remain visible. Gridlines follow the displayed ticks. If the complete labels
+still cannot fit, resolution raises `FiguresteadConfigError` with an
+`insufficient ... numeric tick space` message. Increase the figure size in
+that case. Ordinary numeric and category tick selection is unchanged.
+
+## Published behavior
+
+Browser 0.9.0-alpha.8 introduced exact label formatting. Its earlier selector
+rounds to twelve significant digits, so a modern four-millisecond span can
+collapse to one repeated timestamp. It also generates fractional ticks for
+`[0, 2]` that fail during formatting. The selection fixes above are in source
+only. Python and published packages are unchanged.

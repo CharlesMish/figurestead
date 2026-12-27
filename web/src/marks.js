@@ -1,6 +1,6 @@
 import { resolveNumericTickDisplays, paintNumericTick } from "./numeric-ticks.js";
 import { normalizedMetric } from "./scientific-layout.js";
-import { formatNumericTicks } from "./scales.js";
+import { formatNumericTicks, formatTimeTicks } from "./scales.js";
 import { windowProgress } from "./schema.js";
 
 export const clamp01 = (value) => Math.max(0, Math.min(1, value));
@@ -88,8 +88,11 @@ export function drawAxes(context, { config, layout, scales, xTicks, yTicks, xCat
   try {
     context.font = `${font.axis}px ${FONT_STACK}`;
     context.textAlign = "left"; context.textBaseline = "alphabetic";
-    const xLabels = formatNumericTicks(xTicks), yLabels = formatNumericTicks(yTicks);
-    numeric = resolveNumericTickDisplays({ ...scales, plot, xType: xCategories ? "band" : "linear", yType: "linear",
+    const xType = xCategories ? "band" : config.xScale?.type === "time" ? "time" : "linear";
+    const yType = config.yScale?.type === "time" ? "time" : "linear";
+    const xLabels = xType === "time" ? formatTimeTicks(xTicks, scales.xDomain) : formatNumericTicks(xTicks);
+    const yLabels = yType === "time" ? formatTimeTicks(yTicks, scales.yDomain) : formatNumericTicks(yTicks);
+    numeric = resolveNumericTickDisplays({ ...scales, plot, xType, yType,
       xTicks: xTicks.map((value, i) => ({ value, label: xLabels[i] })), yTicks: yTicks.map((value, i) => ({ value, label: yLabels[i] })) },
     { ...layout, rect: layout.rect ?? { left: 0, top: 0, right: layout.width, bottom: layout.height }, numericTickGap: 9,
       text: { ...layout.text, xTickY: layout.text?.xTickY ?? plot.bottom + 10 * layout.scale,
@@ -101,7 +104,7 @@ export function drawAxes(context, { config, layout, scales, xTicks, yTicks, xCat
   if (profile.gridY) {
     context.strokeStyle = theme.grid;
     context.globalAlpha = profile.gridAlpha;
-    yTicks.forEach((value) => {
+    numeric.yTicks.forEach(({ value }) => {
       const y = scales.y(value);
       context.beginPath(); context.moveTo(plot.left, y); context.lineTo(plot.right, y); context.stroke();
     });
@@ -109,7 +112,7 @@ export function drawAxes(context, { config, layout, scales, xTicks, yTicks, xCat
   if (profile.gridX) {
     context.strokeStyle = theme.grid;
     context.globalAlpha = profile.gridAlpha * 0.55;
-    xTicks.forEach((value) => {
+    numeric.xTicks.forEach(({ value }) => {
       const x = scales.x(value);
       context.beginPath(); context.moveTo(x, plot.top); context.lineTo(x, plot.bottom); context.stroke();
     });

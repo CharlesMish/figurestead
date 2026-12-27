@@ -160,7 +160,8 @@ export function drawTemporalAxes(context, { contract, layout, scales, plot = lay
   }
   if (contract.profile.gridX) {
     context.globalAlpha = contract.profile.gridAlpha * 0.55;
-    scales.xTicks.forEach((value) => { const x = scales.x(value); context.beginPath(); context.moveTo(x, plot.top); context.lineTo(x, plot.bottom); context.stroke(); });
+    const gridTicks = showX ? numeric.xTicks.map(tick => tick.value) : scales.xTicks;
+    gridTicks.forEach((value) => { const x = scales.x(value); context.beginPath(); context.moveTo(x, plot.top); context.lineTo(x, plot.bottom); context.stroke(); });
   }
   context.globalAlpha = 1; context.strokeStyle = contract.theme.spine; context.lineWidth = Math.max(0.7, 0.9 * layout.scale);
   context.beginPath(); context.moveTo(plot.left, plot.top); context.lineTo(plot.left, plot.bottom); context.lineTo(plot.right, plot.bottom); context.stroke();

@@ -646,6 +646,10 @@ export function linearScale(domain: readonly number[], range: readonly number[])
 export function timeScale(domain: readonly (number | string | Date)[], range: readonly number[]): ContinuousScale;
 export function bandScale(domain: readonly string[], range: readonly number[], options?: { padding?: number }): BandScale;
 export function parseTime(value: number | string | Date, path?: string): number;
+/** Select distinct UTC instants in domain order, in whole epoch milliseconds.
+ * count is an upper bound (1–10000, default 6). A nonzero span must contain
+ * two whole milliseconds for a multi-tick request, otherwise RangeError.
+ */
 export function timeTicks(domain: readonly (number | string | Date)[], count?: number): number[];
 export function formatTimeTick(value: number | string | Date, domain?: readonly (number | string | Date)[] | null): string;
 
