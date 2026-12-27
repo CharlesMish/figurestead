@@ -73,9 +73,11 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
     return capacity(panelId, axis);
   };
   const yTicks = resolve("y");
-  // A caller-supplied layout may lack clearance below the last y label.
-  const corner = axes.yType === "time" && yTicks.some(({ numericDisplay }) =>
-    numericDisplay.bounds.bottom + gap > layout.text.xTickY);
+  // Keep long UTC labels on opposite sides of the spine. In Firefox the
+  // SVG line box can extend past the measured Canvas text at the corner.
+  // Caller-supplied layouts may also lack clearance for a numeric x label.
+  const corner = axes.yType === "time" && yTicks.some(({ numericDisplay: { bounds } }) =>
+    (axes.xType === "time" && bounds.bottom > axes.plot.bottom) || bounds.bottom + gap > layout.text.xTickY);
   const xTicks = resolve("x", corner ? Math.max(rect.left + outer, axes.plot.left) : rect.left + outer);
   return { ...axes, xTicks, yTicks };
 }

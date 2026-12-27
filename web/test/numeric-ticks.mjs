@@ -21,6 +21,10 @@ for (const fixture of NUMERIC_TICK_CASES) for (const axis of ["x", "y"]) for (co
     assert.ok(Number.isInteger(stride));
     assert.deepEqual(shown, values.filter((v, i) => i % stride === 0));
   } else assert.deepEqual(shown, values, `${fixture.name}: tick coordinates`);
+  if (fixture.both) {
+    assert.ok(panel.axes.xTicks[0].numericDisplay.bounds.left >= panel.axes.plot.left);
+    assert.ok(panel.axes.yTicks[0].numericDisplay.bounds.right < panel.axes.plot.left);
+  }
   assert.deepEqual(panel.domain[axis], fixture.domain);
   assert.deepEqual(contract, original);
   assert.deepEqual(scene.panels[0].marks, marks);

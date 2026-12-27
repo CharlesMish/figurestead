@@ -87,7 +87,7 @@ const output = process.env.FIGURESTEAD_TICK_OUTPUT;
         if (fixture.type === "time") {
           const cornerInk = i => [result.svgTicks[i], ...result.tickCalls[i]];
           for (const x of cornerInk(0)) for (const y of cornerInk(result.xCount)) {
-            check(x.left >= y.right || x.top >= y.bottom, `${key}: x and y labels clear the lower-left corner`);
+            check(x.left >= y.right || x.top >= y.bottom, `${key}: lower-left tick overlap, x gap ${x.left - y.right}, y gap ${x.top - y.bottom}`);
           }
           const first = axis === "x" ? 0 : result.xCount;
           const ticks = result.plans.slice(first, axis === "x" ? result.xCount : undefined);
