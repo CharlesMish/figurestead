@@ -36,6 +36,16 @@ for (const fixture of NUMERIC_TICK_CASES) for (const axis of ["x", "y"]) for (co
   for (const tick of actual) for (const line of tick.numericDisplay.lines) assert.ok(svg.includes(`>${line.text}</`));
   cases++;
 }
+// A long numeric x label must also fit below a single- or double-line UTC
+// y label without being shifted into its neighbor on a compact plot.
+for (const name of ["intraday", "great-falls"]) {
+  const c = numericTickContract(theme, NUMERIC_TICK_CASES.find(f => f.name === "zero-crossing"));
+  const p = c.panels[0], { domain } = NUMERIC_TICK_CASES.find(f => f.name === name);
+  p.yScale = { type: "time", domain };
+  p.data.series[0].y = [...domain];
+  const { axes } = resolveTerminalScene(compileTerminalScene(c), { width: 320, height: 360 }).panels[0];
+  assert.ok(axes.xTicks[0].numericDisplay.bounds.top > axes.yTicks[0].numericDisplay.bounds.bottom);
+}
 assert.deepEqual(formatNumericTicks([2000, 2010, 2020]), ["2000", "2010", "2020"]);
 assert.deepEqual(formatNumericTicks([1040, 1060]), ["1040", "1060"]);
 assert.deepEqual(formatNumericTicks([.01, .015, .02]), ["0.01", "0.015", "0.02"]);

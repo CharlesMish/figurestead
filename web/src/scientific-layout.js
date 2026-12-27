@@ -71,6 +71,12 @@ export function refineScientificLayout(source, panel, axes, options = {}) {
   const yTickMetrics = axes.yTicks.map((tick) => axes.yType === "band" ? axisMetric(tick.label) : numericTickMetric(tick, axes.yType, axisMetric));
   const yTickWidth = yTickMetrics.length ? Math.max(...yTickMetrics.map((value) => value.width)) : 0;
 
+  // UTC labels center one or two lines on the y tick. Allow the bottom
+  // half to clear the x labels, even when both axes begin at a tick.
+  const xTickGap = axes.yType === "time"
+    ? gaps.plotTick + Math.max(0, ...yTickMetrics.map(m => m.lines.length * m.lineHeight / 2))
+    : gaps.plotTick;
+
   let cursorBottom = rect.bottom - gaps.outer;
   let provenance = null;
   if (hasLocalFooter) {
@@ -96,7 +102,7 @@ export function refineScientificLayout(source, panel, axes, options = {}) {
     const retainedHeight = Math.min(120, Math.max(1, layout.plot.bottom - layout.plot.top));
     xTick = planCategoryTicks(axes, provisionalPlot, rect, {
       measure: axisMetric, outer: gaps.outer, panelId: panel.id,
-      maximumDepth: cursorBottom - layout.plot.top - gaps.plotTick - retainedHeight,
+      maximumDepth: cursorBottom - layout.plot.top - xTickGap - retainedHeight,
     });
     layout.categoryTicks = xTick;
   }
@@ -105,7 +111,7 @@ export function refineScientificLayout(source, panel, axes, options = {}) {
     top: cursorBottom - xTick.depth,
     bottom: cursorBottom,
   };
-  const requestedPlotBottom = xTicks.top - gaps.plotTick;
+  const requestedPlotBottom = xTicks.top - xTickGap;
   const availablePlotHeight = Math.max(0, requestedPlotBottom - layout.plot.top);
   const minimumPlotHeight = Math.min(120, availablePlotHeight);
   layout.plot.bottom = Math.max(layout.plot.top + minimumPlotHeight, requestedPlotBottom);

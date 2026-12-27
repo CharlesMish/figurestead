@@ -73,10 +73,9 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
     return capacity(panelId, axis);
   };
   const yTicks = resolve("y");
-  // A two-line UTC label can extend below the bottom of the y axis.
-  // Keep the first x label on the plot side of that corner.
+  // A caller-supplied layout may lack clearance below the last y label.
   const corner = axes.yType === "time" && yTicks.some(({ numericDisplay }) =>
-    numericDisplay.lines.length > 1 && numericDisplay.bounds.bottom > axes.plot.bottom);
+    numericDisplay.bounds.bottom + gap > layout.text.xTickY);
   const xTicks = resolve("x", corner ? Math.max(rect.left + outer, axes.plot.left) : rect.left + outer);
   return { ...axes, xTicks, yTicks };
 }
