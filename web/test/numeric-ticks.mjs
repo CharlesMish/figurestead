@@ -146,4 +146,19 @@ for (const [renderer, axis] of [["line", "x"], ["scatter", "x"], ["strip_summary
     delete context.lineTo;
   }
 }
+
+// A hidden shared axis uses the same horizontal tick budget for its grid.
+// It doesn't need vertical clearance for unpainted labels.
+for (const showX of [true, false]) {
+  const grid = [];
+  context.lineTo = x => { if (context.strokeStyle === theme.grid) grid.push(x); };
+  calls.length = 0;
+  drawTemporalAxes(context, { contract: { ...config, profile: { ...config.profile, gridY: false } },
+    showX, layout: { ...layout, height: showX ? 600 : 500, plot: { ...layout.plot, right: 340 } },
+    scales: { x: v => 100 + (v - instant) * 60, y: v => 500 - v * 100,
+      xDomain: [instant, instant + 4], xTicks: [0, 1, 2, 3, 4].map(i => instant + i), yTicks: [0, 1, 2] } });
+  assert.deepEqual(grid, [100, 220, 340]);
+  assert.equal(calls.filter(([s]) => s === "2024-03-01T").length, showX ? 3 : 0);
+  delete context.lineTo;
+}
 console.log(`numeric ticks: ${cases} resolved cases plus precision, compatibility, compact-paper, direct-paint and capacity controls PASS`);

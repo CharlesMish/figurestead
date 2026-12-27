@@ -23,7 +23,7 @@ function capacity(panelId, axis) {
 // never enters either painter's categorical/legend abbreviation machinery.
 export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
   const { rect, scale } = layout, outer = Math.max(2, 4 * scale), gap = 2 * scale;
-  const resolve = (axis) => {
+  const resolve = (axis, leftLimit = rect.left + outer) => {
     const type = axes[`${axis}Type`], ticks = axes[`${axis}Ticks`];
     if (type === "band") return ticks;
     const result = ticks.map(tick => {
@@ -31,7 +31,7 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
       let align = axis === "x" ? "middle" : "end";
       const x = axis === "x" ? anchor : axes.plot.left - (layout.numericTickGap ?? 7) * scale;
       if (axis === "x") {
-        if (x - m.width / 2 < rect.left + outer) align = "start";
+        if (x - m.width / 2 < leftLimit) align = "start";
         else if (x + m.width / 2 > rect.right - outer) align = "end";
       }
       const lines = m.lines.map((text, i) => {
@@ -49,9 +49,10 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
 
     const fits = candidate => {
       const ordered = [...candidate].sort((a, b) => axes[axis](a.value) - axes[axis](b.value));
-      return ordered.every(({ value, numericDisplay: { bounds, lines } }, i) => {
+      return ordered.every(({ value, numericDisplay: { bounds } }, i) => {
         if (bounds.left < rect.left || bounds.right > rect.right) return false;
-        if ((type === "time" || lines.length > 1) && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return false;
+        if (type === "time" && !(axis === "x" && layout.gridOnlyX)
+            && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return false;
         if (!i) return true;
         const previous = ordered[i - 1];
         if (value === previous.value) return type !== "time";
@@ -71,7 +72,13 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
     }
     return capacity(panelId, axis);
   };
-  return { ...axes, xTicks: resolve("x"), yTicks: resolve("y") };
+  const yTicks = resolve("y");
+  // A two-line UTC label can extend below the bottom of the y axis.
+  // Keep the first x label on the plot side of that corner.
+  const corner = axes.yType === "time" && yTicks.some(({ numericDisplay }) =>
+    numericDisplay.lines.length > 1 && numericDisplay.bounds.bottom > axes.plot.bottom);
+  const xTicks = resolve("x", corner ? Math.max(rect.left + outer, axes.plot.left) : rect.left + outer);
+  return { ...axes, xTicks, yTicks };
 }
 
 

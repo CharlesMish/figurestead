@@ -142,9 +142,9 @@ export function drawTemporalAxes(context, { contract, layout, scales, plot = lay
     context.textAlign = "left"; context.textBaseline = "alphabetic";
     const xs = formatTimeTicks(scales.xTicks, scales.xDomain), ys = formatNumericTicks(scales.yTicks);
     numeric = resolveNumericTickDisplays({ ...scales, plot, xType: "time", yType: yLabels ? "band" : "linear",
-      xTicks: showX ? scales.xTicks.map((value, i) => ({ value, label: xs[i] })) : [],
+      xTicks: showX || contract.profile.gridX ? scales.xTicks.map((value, i) => ({ value, label: xs[i] })) : [],
       yTicks: showY && !yLabels ? scales.yTicks.map((value, i) => ({ value, label: ys[i] })) : [] },
-    { ...layout, rect: layout.rect ?? { left: 0, top: 0, right: layout.width, bottom: layout.height }, numericTickGap: 9,
+    { ...layout, gridOnlyX: !showX, rect: layout.rect ?? { left: 0, top: 0, right: layout.width, bottom: layout.height }, numericTickGap: 9,
       text: { ...layout.text, xTickY: layout.text?.xTickY ?? plot.bottom + 9 * layout.scale,
         xTickBaselineY: layout.text?.xTickBaselineY ?? plot.bottom + 9 * layout.scale + layout.font.axis * .78 } },
     contract.panelId ?? "axes", text => normalizedMetric(context.measureText ? s => context.measureText(s) : null, text, layout.font.axis));
@@ -160,8 +160,7 @@ export function drawTemporalAxes(context, { contract, layout, scales, plot = lay
   }
   if (contract.profile.gridX) {
     context.globalAlpha = contract.profile.gridAlpha * 0.55;
-    const gridTicks = showX ? numeric.xTicks.map(tick => tick.value) : scales.xTicks;
-    gridTicks.forEach((value) => { const x = scales.x(value); context.beginPath(); context.moveTo(x, plot.top); context.lineTo(x, plot.bottom); context.stroke(); });
+    numeric.xTicks.forEach(({ value }) => { const x = scales.x(value); context.beginPath(); context.moveTo(x, plot.top); context.lineTo(x, plot.bottom); context.stroke(); });
   }
   context.globalAlpha = 1; context.strokeStyle = contract.theme.spine; context.lineWidth = Math.max(0.7, 0.9 * layout.scale);
   context.beginPath(); context.moveTo(plot.left, plot.top); context.lineTo(plot.left, plot.bottom); context.lineTo(plot.right, plot.bottom); context.stroke();
