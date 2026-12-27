@@ -165,7 +165,7 @@ export interface FiguresteadStyle {
   /** Opt-in single-panel terminal line labels; ordinary legend on unsupported/failed fit. */
   directLabels?: boolean;
   /** Line markers at authored indices 0,N,2N,... and last. Positive safe integer;
-   * default 1. Full line geometry retained; no data reduction or implied meaning. */
+   * default 1. Run endpoints and observed peers of gaps also keep their markers. */
   markerStride?: number;
   glyphs: MarkerGlyph[];
   /** Effective default ["solid"]; explicit arrays advance per glyph block. Keyed lineStyle wins. */
@@ -216,7 +216,8 @@ export interface PanelEncoding {
 export interface LineSeries {
   key: string;
   label?: string;
-  y: number[];
+  /** One slot per shared x. Explicit null breaks this series only. At least one finite value is required. */
+  y: (number | null)[];
 }
 
 export interface LineData {
@@ -425,6 +426,8 @@ export type PointMark = MarkBase & {
   series: string;
   date?: string;
   markerVisible?: boolean;
+  /** First observed point after a gap within this line. */
+  breakBefore?: true;
 } & ({ x: number; group?: MarkCategory; xOffset?: number } | { group: MarkCategory; xOffset?: number; x?: number })
   & ({ y: number; yCategory?: MarkCategory } | { yCategory: MarkCategory; y?: number });
 export interface SegmentMark extends MarkBase {
@@ -567,10 +570,17 @@ export type ResolvedMark = {
     readonly lineIdentity?: boolean;
   }
 }[MarkKind];
+export interface MissingObservation {
+  readonly series: string;
+  /** Zero-based index in the shared x array. */
+  readonly index: number;
+  readonly x: number;
+}
 export interface ScenePanel<M extends Mark = Mark> extends UnknownRecord {
   readonly id: string;
   readonly renderer: string;
   readonly marks: readonly M[];
+  readonly missingObservations?: readonly MissingObservation[];
   /** Current generated facts; authored spec.description remains separate context. */
   readonly factualSummary?: string;
 }
@@ -699,7 +709,7 @@ export function styleForSeries(environment: UnknownRecord, key: string, fallback
 export const TERMINAL_SCENE_VERSION: "figurestead.scene/1";
 export function compileFigureModel(input: FiguresteadContract<FiguresteadPanel>, options?: { registry?: RendererRegistry }): Readonly<{ contract: FiguresteadContract<FiguresteadPanel>; scene: TerminalScene; preparedPanels: readonly UnknownRecord[]; domains: readonly UnknownRecord[] }>;
 export function compileTerminalScene(input: FiguresteadContract<FiguresteadPanel>, options?: { registry?: RendererRegistry }): TerminalScene;
-export function terminalEvidence(scene: TerminalScene): Array<{ panelId: string; marks: Mark[] }>;
+export function terminalEvidence(scene: TerminalScene): Array<{ panelId: string; marks: Mark[]; missingObservations?: readonly MissingObservation[] }>;
 export function canonicalTerminalEvidence(scene: TerminalScene): UnknownRecord;
 export function evidenceFingerprint(scene: TerminalScene): string;
 

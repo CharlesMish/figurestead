@@ -4,7 +4,7 @@ import { extent } from "./scales.js";
 import { prepareLine, drawLine } from "./renderers/line.js";
 import { prepareScatter, drawScatter } from "./renderers/scatter.js";
 import { prepareStrip, drawStrip, compileStripScene } from "./renderers/strip-summary.js";
-import { formatFactualValues, observedRanges } from "./factual-description.js";
+import { formatFactualValues, gappedLineSummary, observedRanges } from "./factual-description.js";
 
 // Core numeric axes have one precedence rule: the authored scale constraint,
 // then the retained renderer-data override, then the finite data extent.
@@ -19,9 +19,30 @@ const pointDomains = (contract, prepared) => ({
 
 export const LINE_RENDERER = {
   key: "line", family: "trend", apiVersion: RENDERER_API_VERSION,
-  validateData: normalizeLineData, prepare: prepareLine, draw: drawLine, domains: pointDomains,
+  validateData: normalizeLineData, prepare: prepareLine, draw: drawLine,
+  domains(contract, prepared) {
+    // A row still locates a gap even when every series is missing at that x.
+    return {
+      x: resolveNumericDomain(contract, "x", extent(contract.data.x)),
+      y: resolveNumericDomain(contract, "y", extent(prepared.points.map((point) => point.y))),
+    };
+  },
   describe(contract, prepared = prepareLine(contract)) {
-    return { summary: `${contract.data.series.length} ${contract.data.x.length > 1 ? "connected series" : "point-only series"}; ${contract.data.x.length} ${contract.data.x.length === 1 ? "observation" : "observations"} per series (${prepared.points.length} total). ${observedRanges(prepared.points)}`, headers: [contract.spec.xLabel || "x", ...contract.data.series.map((series) => series.label)], rows: contract.data.x.map((x, index) => [x, ...contract.data.series.map((series) => series.y[index])]) };
+    const { x, series } = contract.data;
+    const hasGaps = series.some((item) => item.y.includes(null));
+    let labels = series.map((item) => item.label);
+    if (hasGaps && new Set(labels).size !== labels.length) {
+      // Match each count to one table column even when display names repeat.
+      labels = series.map(({ label, key }) => label === key ? label : `${label} (${key})`);
+    }
+    const summary = hasGaps
+      ? gappedLineSummary(contract, prepared.points, labels)
+      : `${series.length} ${x.length > 1 ? "connected series" : "point-only series"}; ${x.length} ${x.length === 1 ? "observation" : "observations"} per series (${prepared.points.length} total). ${observedRanges(prepared.points)}`;
+    return {
+      summary,
+      headers: [contract.spec.xLabel || "x", ...labels],
+      rows: x.map((value, index) => [value, ...series.map((item) => item.y[index] ?? "Missing")]),
+    };
   },
 };
 

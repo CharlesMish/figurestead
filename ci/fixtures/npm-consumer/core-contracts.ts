@@ -3,6 +3,11 @@ import { lineContract, motion, profile, style, theme, timeline } from "./shared.
 
 // @valid-case line contract
 validateContract(lineContract);
+validateContract({
+  ...lineContract,
+  panels: [{ id: "gaps", renderer: "line", spec: { title: "Missing y" },
+    data: { x: [0, 1, 2], series: [{ key: "a", y: [1, null, 3] }] } }],
+} satisfies FiguresteadContract);
 
 // @valid-case scatter contract with linear fit
 const scatter = {

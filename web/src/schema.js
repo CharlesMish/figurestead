@@ -20,7 +20,18 @@ const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(v
 
 export function cloneValue(value) {
   if (globalThis.structuredClone) return globalThis.structuredClone(value);
-  return JSON.parse(JSON.stringify(value));
+  // The legacy JSON round trip converted NaN, infinities, undefined and
+  // array holes into null. Those must never become intentional line gaps.
+  if (Array.isArray(value)) {
+    const copy = new Array(value.length);
+    for (let i = 0; i < value.length; i++) if (Object.hasOwn(value, i)) copy[i] = cloneValue(value[i]);
+    return copy;
+  }
+  if (value && typeof value === "object") {
+    if (value instanceof Date) return new Date(value.getTime());
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneValue(item)]));
+  }
+  return value;
 }
 
 export function requiredObject(value, path) {
@@ -41,17 +52,21 @@ export function requiredColor(value, path) {
   }
 }
 
-export function numberArray(value, path, { allowEmpty = false } = {}) {
+export function numberArray(value, path, { allowEmpty = false, allowGaps = false } = {}) {
   if (!Array.isArray(value) || (!allowEmpty && value.length === 0)) {
     throw new FiguresteadConfigError("must be a non-empty numeric array", path);
   }
-  // Array iteration methods skip holes. Every authored position must own a
-  // finite value; inherited numeric slots are not observations either.
+  // Array callbacks skip holes. A gap requires an own, explicit JSON null in line y.
+  let observed = false;
   for (let index = 0; index < value.length; index += 1) {
-    if (!Object.hasOwn(value, index) || !isFiniteNumber(value[index])) {
-      throw new FiguresteadConfigError("must be a finite number", `${path}[${index}]`);
+    const own = Object.hasOwn(value, index);
+    if (own && allowGaps && value[index] === null) continue;
+    if (!own || !isFiniteNumber(value[index])) {
+      throw new FiguresteadConfigError(allowGaps ? "must be a finite number or null" : "must be a finite number", `${path}[${index}]`);
     }
+    observed = true;
   }
+  if (allowGaps && !observed) throw new FiguresteadConfigError("must contain at least one finite observation", path);
   return value;
 }
 
@@ -166,7 +181,7 @@ export function normalizeLineData(data, basePath = "config.data") {
     requiredString(item.key, `${basePath}.series[${index}].key`);
     if (seen.has(item.key)) throw new FiguresteadConfigError("must be unique", `${basePath}.series[${index}].key`);
     seen.add(item.key);
-    const y = numberArray(item.y, `${basePath}.series[${index}].y`);
+    const y = numberArray(item.y, `${basePath}.series[${index}].y`, { allowGaps: true });
     sameLength(y, x.length, `${basePath}.series[${index}].y`);
     return { key: item.key, label: item.label || item.key, y };
   });

@@ -171,12 +171,51 @@ Python direct-label request gives atomic ordinary-legend fallback with internal
 reason `missing-observations`, before gutter allocation. Invalid ordinary input
 still raises. No-gap direct labels and marker selection are unchanged.
 
-This Python behavior shipped in a3, not in the earlier alpha.3
-packages. Browser and portable validators remain finite-only. A later browser
-slice should use explicit JSON `null` y, preserving shared finite x and original
-row positions in descriptions rather than compacting records. A future Python
-adapter would explicitly map accepted NaN to null with strict JSON, rejecting
-infinity before serialization. That transport is not implemented here.
+## Browser line gaps
+
+**Source after `@figurestead/web@0.9.0-alpha.8`.** The published alpha.8
+package requires finite y values. In the updated source, keep every row of
+the shared x array. Put an explicit JSON `null` at the missing y position
+in just the affected series. For example, use this data on a line panel
+with a time x scale.
+
+```js
+const data = {
+  x: [3, 4, 5].map(day => Date.UTC(2026, 10, day)),
+  series: [
+    { key: "gust", label: "2026 gust", y: [12.5, null, 16.5] },
+    { key: "median", label: "Historical median", y: [13.2, 14.3, 14.35] },
+  ],
+};
+```
+
+The two gusts above are separate markers. The median has three markers and
+two segments. If the image will travel alone, make the qualification visible
+in the title or subtitle, for example “Nov 4 has no gust reading. Its
+historical median was 14.3 m/s.” The generated SVG description and companion
+table also identify missing values. A source note alone may be invisible
+on the painted chart.
+
+- Only finite, adjacent y pairs in the same series form segments. Neither
+  irregular spacing nor equal x values imply a gap. Zero is an observation.
+  Row indices stay stable across gaps, including in mark IDs and anchors.
+- Keep at least one finite y in each series. Each y array must own one entry
+  per x. Holes, undefined, strings, NaN and infinities are invalid. Check your
+  numbers before JSON serialization, which can turn invalid values into null.
+- All shared x positions contribute to the x domain, even when every series
+  misses a row. Only observations contribute to the y domain. Monotone
+  interpolation and dash phase restart on each run.
+- Sparse markers keep their original cadence plus run endpoints, isolated
+  observations and observed peers on rows with a gap. Isolated-only series
+  use a marker-only legend sample. Direct labels fall back to the ordinary
+  legend for the entire panel.
+- A gapped scene panel includes `missingObservations`, one entry per missing
+  slot with series key, zero-based index and x. These slots create no
+  evidence marks. The table keeps every row, with “Missing” in the affected
+  cells. Gapped time tables and summaries identify UTC dates and instants.
+
+The portable Python adapter remains finite-only. A Python caller must map
+intentional missing y values explicitly before constructing a web contract.
 
 ## Published alpha.4 release summary
 
@@ -227,7 +266,7 @@ empty or incomplete scene. Thus a valid `export_contract()` for `strip_summary`
 or scatter `linear_fit` is not necessarily input this helper can compile; use
 the browser compiler for those portable contracts. It is not a browser-renderer
 parity API, a Python renderer, or a transport for ordinary Python NaN gaps.
-Portable/browser missingness remains unsupported. Its explicit glyph list
+The portable adapter still requires finite observations. Its explicit glyph list
 determines the authored rhythm block size, and supported per-key style fields
 override that allocation. Existing basic finite line/scatter records are
 unchanged.

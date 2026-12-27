@@ -112,17 +112,25 @@ function normalizedDomain(panel, axis) {
 export function validateEvidenceCoverage(panels) {
   const findings = [], uncheckedMarks = [];
   panels.forEach((panel, panelIndex) => {
-    panel.marks.forEach((mark, markIndex) => markCoordinates(panel, mark, uncheckedMarks,
-      `panels[${panelIndex}].marks[${markIndex}]`).forEach((item) => {
+    const check = (item, markId) => {
       const domain = normalizedDomain(panel, item.axis);
       if (!domain || !domain.every(Number.isFinite)) {
         throw new FiguresteadConfigError(`evidence coverage requires a finite ${item.axis} domain`, `panels.${panel.id}.domain.${item.axis}`);
       }
       if (item.value < domain[0] || item.value > domain[1]) findings.push({
-        panelId: panel.id, markId: mark.id, axis: item.axis, value: item.value,
+        panelId: panel.id, markId, axis: item.axis, value: item.value,
         domain: [...domain], path: item.path,
       });
-    }));
+    };
+    panel.marks.forEach((mark, markIndex) => markCoordinates(panel, mark, uncheckedMarks,
+      `panels[${panelIndex}].marks[${markIndex}]`).forEach((item) => check(item, mark.id)));
+    // Even a row missing from every series has an authored x position.
+    // It has no y coordinate and must never contribute a drawn mark.
+    if (panel.renderer === "line") panel.missingObservations?.forEach((gap, index) => {
+      const values = [];
+      numericCoordinate("x", gap.x, `panels[${panelIndex}].missingObservations[${index}].x`, values);
+      check(values[0], null);
+    });
   });
   if (findings.length) {
     const first = findings[0];
