@@ -23,7 +23,7 @@ function capacity(panelId, axis) {
 // never enters either painter's categorical/legend abbreviation machinery.
 export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
   const { rect, scale } = layout, outer = Math.max(2, 4 * scale), gap = 2 * scale;
-  const resolve = (axis) => {
+  const resolve = (axis, leftLimit = rect.left + outer) => {
     const type = axes[`${axis}Type`], ticks = axes[`${axis}Ticks`];
     if (type === "band") return ticks;
     const result = ticks.map(tick => {
@@ -31,7 +31,7 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
       let align = axis === "x" ? "middle" : "end";
       const x = axis === "x" ? anchor : axes.plot.left - (layout.numericTickGap ?? 7) * scale;
       if (axis === "x") {
-        if (x - m.width / 2 < rect.left + outer) align = "start";
+        if (x - m.width / 2 < leftLimit) align = "start";
         else if (x + m.width / 2 > rect.right - outer) align = "end";
       }
       const lines = m.lines.map((text, i) => {
@@ -44,25 +44,42 @@ export function resolveNumericTickDisplays(axes, layout, panelId, measure) {
       });
       const bounds = { left: Math.min(...lines.map(l => l.bounds.left)), right: Math.max(...lines.map(l => l.bounds.right)),
         top: Math.min(...lines.map(l => l.bounds.top)), bottom: Math.max(...lines.map(l => l.bounds.bottom)) };
-      if (bounds.left < rect.left || bounds.right > rect.right) return capacity(panelId, axis);
-      if (m.lines.length > 1 && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return capacity(panelId, axis);
       return { ...tick, numericDisplay: { lines, align, bounds } };
     });
-    // Repeated coordinates from the separately deferred generator defect are
-    // deliberately not deduplicated or reinterpreted by this formatting pass.
-    const ordered = [...result].sort((a, b) => axes[axis](a.value) - axes[axis](b.value));
-    for (let i = 1; i < ordered.length; i++) {
-      const a = ordered[i - 1], b = ordered[i];
-      if (a.value === b.value) continue;
-      if (axis === "x" && a.numericDisplay.bounds.right + gap > b.numericDisplay.bounds.left) return capacity(panelId, axis);
-      // One-line y labels keep the existing vertical layout contract. Extra UTC
-      // lines must not introduce new collisions on that axis.
-      if (axis === "y" && (a.numericDisplay.lines.length > 1 || b.numericDisplay.lines.length > 1)
-          && a.numericDisplay.bounds.bottom + gap > b.numericDisplay.bounds.top) return capacity(panelId, axis);
+
+    const fits = candidate => {
+      const ordered = [...candidate].sort((a, b) => axes[axis](a.value) - axes[axis](b.value));
+      return ordered.every(({ value, numericDisplay: { bounds } }, i) => {
+        if (bounds.left < rect.left || bounds.right > rect.right) return false;
+        if (type === "time" && !(axis === "x" && layout.gridOnlyX)
+            && (bounds.top < rect.top || bounds.bottom > rect.bottom)) return false;
+        if (!i) return true;
+        const previous = ordered[i - 1];
+        if (value === previous.value) return type !== "time";
+        if (axis === "x") return previous.numericDisplay.bounds.right + gap <= bounds.left;
+        return type !== "time" || previous.numericDisplay.bounds.bottom + gap <= bounds.top;
+      });
+    };
+    if (fits(result)) return result;
+    // A compact time axis can use a coarser regular subset. Preserve the
+    // first and last selected instants, complete labels and scale positions.
+    if (type === "time") {
+      for (let stride = 2; stride < result.length; stride++) {
+        if ((result.length - 1) % stride !== 0) continue;
+        const subset = result.filter((_, index) => index % stride === 0);
+        if (fits(subset)) return subset;
+      }
     }
-    return result;
+    return capacity(panelId, axis);
   };
-  return { ...axes, xTicks: resolve("x"), yTicks: resolve("y") };
+  const yTicks = resolve("y");
+  // Keep long UTC labels on opposite sides of the spine. In Firefox the
+  // SVG line box can extend past the measured Canvas text at the corner.
+  // Caller-supplied layouts may also lack clearance for a numeric x label.
+  const corner = axes.yType === "time" && yTicks.some(({ numericDisplay: { bounds } }) =>
+    (axes.xType === "time" && bounds.bottom > axes.plot.bottom) || bounds.bottom + gap > layout.text.xTickY);
+  const xTicks = resolve("x", corner ? Math.max(rect.left + outer, axes.plot.left) : rect.left + outer);
+  return { ...axes, xTicks, yTicks };
 }
 
 

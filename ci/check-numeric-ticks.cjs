@@ -8,6 +8,7 @@ const output = process.env.FIGURESTEAD_TICK_OUTPUT;
   const results = []; let assertions = 0;
   const rawMetrics = [];
   const check = (condition, message) => { assertions++; assert.ok(condition, message); };
+  const equal = (actual, expected, message) => { assertions++; assert.deepEqual(actual, expected, message); };
   for (const [engine, type] of Object.entries({ chromium, firefox })) {
     const browser = await type.launch({ headless: true });
     try {
@@ -45,25 +46,30 @@ const output = process.env.FIGURESTEAD_TICK_OUTPUT;
             }
             return nodes;
           };
-          const nodes = axisNodes(svg);
-          const svgTicks = nodes.slice(0, plans.length).map(node => {
+          const svgAnchor = node => {
+            const lines = node.children.length ? [...node.children] : [node];
+            return lines.reduce((sum, line) => sum + Number(line.getAttribute(axis)), 0) / lines.length;
+          };
+          const svgTicks = axisNodes(svg).map(node => {
             const b = node.getBoundingClientRect();
-            return { text: node.textContent, left: b.left - box.left, right: b.right - box.left, top: b.top - box.top, bottom: b.bottom - box.top };
+            return { text: node.textContent, anchor: svgAnchor(node), left: b.left - box.left, right: b.right - box.left, top: b.top - box.top, bottom: b.bottom - box.top };
           });
           const tickCalls = plans.map(tick => tick.numericDisplay.lines.map(line => calls.findLast(c => c.text === line.text && Math.abs(c.x - line.x) < .001 && Math.abs(c.y - line.y) < .001)));
           const standalone = api.exportFigureSvg(contract, { width, height });
           const xml = new DOMParser().parseFromString(standalone, "image/svg+xml");
-          const standaloneLabels = axisNodes(xml).map(t=>t.textContent);
+          const standaloneNodes = axisNodes(xml);
+          const standaloneLabels = standaloneNodes.map(t=>t.textContent);
+          // The standalone export uses fallback text metrics, so its margins
+          // may differ even with the same tick values and labels.
+          const standalonePlot = fixture.type === "time"
+            ? api.resolveTerminalScene(api.compileTerminalScene(contract), { width, height }).panels[0].axes.plot : null;
           const out = { plans: plans.map(t=>({ value:t.value,label:t.label,display:t.numericDisplay })), tickCalls, svgTicks,
+            plot: panel.axes.plot, xCount: panel.axes.xTicks.length, standalonePlot, standaloneAnchors: standaloneNodes.map(svgAnchor),
             domains: panel.domain, dataUnchanged: original === JSON.stringify(contract), standaloneLabels,
             table: canvas.nextElementSibling.querySelector('table')?.textContent, description: svg.querySelector('desc')?.textContent };
           controller.destroy(); return out;
         }, { fixture, axis, profile, width, height, apiPath });
         const key = `${engine}/${fixture.name}/${axis}/${profile}/${width}`;
-        if (fixture.name === "multiple-years" && axis === "x" && width === 320) {
-          check(result.name === "FiguresteadConfigError" && /insufficient x numeric tick space/.test(result.error), `${key}: honest capacity`);
-          results.push({ key, ...result }); continue;
-        }
         check(!result.error, `${key}: unexpected rejection ${result.error}`);
         check(result.dataUnchanged && JSON.stringify(result.domains[axis]) === JSON.stringify(fixture.domain), `${key}: data/domain unchanged`);
         check(result.svgTicks.length === result.plans.length, `${key}: all SVG ticks present`);
@@ -78,9 +84,52 @@ const output = process.env.FIGURESTEAD_TICK_OUTPUT;
             check(!ink.text.includes("…") && ink.maxWidth == null, `${key}: no ellipsis or paint compression`);
           }
         }
+        if (fixture.type === "time") {
+          const cornerInk = i => [result.svgTicks[i], ...result.tickCalls[i]];
+          for (const x of cornerInk(0)) for (const y of cornerInk(result.xCount)) {
+            check(x.left >= y.right || x.top >= y.bottom, `${key}: lower-left tick overlap, x gap ${x.left - y.right}, y gap ${x.top - y.bottom}`);
+          }
+          const first = axis === "x" ? 0 : result.xCount;
+          const ticks = result.plans.slice(first, axis === "x" ? result.xCount : undefined);
+          const [lo, hi] = fixture.domain;
+          const position = ({ left, right, top, bottom }, value) => {
+            const [from, to] = axis === "x" ? [left, right] : [bottom, top];
+            return from + (value - lo) / (hi - lo) * (to - from);
+          };
+          const ink = i => [result.svgTicks[first + i], ...result.tickCalls[first + i]];
+          check(ticks.length >= 2, `${key}: retain at least two UTC ticks`);
+          for (const [i, { value, label }] of ticks.entries()) {
+            check(Number.isSafeInteger(value) && value >= lo && value <= hi && (!i || ticks[i - 1].value < value)
+              && Date.parse(label) === value, `${key}: ordered, exact UTC instant ${label}`);
+            // A two-line timestamp is centered on its y instant. Compare both
+            // painters with the original domain, independently of the scale.
+            const expected = position(result.plot, value);
+            const lines = result.tickCalls[first + i];
+            const canvas = lines.reduce((sum, line) => sum + line[axis], 0) / lines.length;
+            check(Math.abs(canvas - expected) < .001 && Math.abs(result.svgTicks[first + i].anchor - expected) < .001,
+              `${key}: Canvas and SVG place ${label} at ${expected}`);
+            check(Math.abs(result.standaloneAnchors[first + i] - position(result.standalonePlot, value)) < .001,
+              `${key}: standalone SVG position for ${label}`);
+            if (i) {
+              const gap = axis === "x"
+                ? Math.min(...ink(i).map(t => t.left)) - Math.max(...ink(i - 1).map(t => t.right))
+                : Math.min(...ink(i - 1).map(t => t.top)) - Math.max(...ink(i).map(t => t.bottom));
+              check(gap >= 0, `${key}: no overlap at ${label}, gap ${gap}`);
+            }
+          }
+          if (width > 320 && fixture.name === "four-ms") {
+            const instants = [0, 1, 2, 3, 4].map(ms => lo + ms);
+            equal(ticks.map(t => t.value), instants, `${key}: every millisecond survives`);
+            equal(ticks.map(t => t.label), instants.map(v => new Date(v).toISOString()), `${key}: exact ISO milliseconds`);
+          }
+          if (width > 320 && fixture.name === "great-falls") {
+            equal(ticks.map(t => t.value), [8, 9, 10, 11].map(m => Date.UTC(2026, m, 1)), `${key}: UTC month starts`);
+            equal(ticks.map(t => t.label), ["2026-09", "2026-10", "2026-11", "2026-12"], `${key}: calendar labels`);
+          }
+        }
         check(result.table && result.description, `${key}: evidence companion retained`);
         results.push({ key, ...result });
-        if (output && axis === "x" && profile === "atlas" && width === 320 && ["years","counts","intraday"].includes(fixture.name)) {
+        if (output && axis === "x" && profile === "atlas" && width === 320 && ["years","counts","intraday","four-ms","great-falls"].includes(fixture.name)) {
           fs.mkdirSync(output,{recursive:true}); await page.locator("canvas").screenshot({ path:path.join(output,`${engine}-${fixture.name}.png`) });
         }
       }
@@ -106,12 +155,13 @@ const output = process.env.FIGURESTEAD_TICK_OUTPUT;
           rows.push({ route, align, baseline, png, restored, rejected,
             rejectedStateRestored: ctx.textAlign === align && ctx.textBaseline === baseline && ctx.font === "10px sans-serif" });
         }
-        const api = await import(apiPath), { numericTickContract } = await import("/ci/fixtures/numeric-ticks.js");
+        const api = await import(apiPath);
         let fractionalError;
-        try { api.exportFigureSvg(numericTickContract(theme, { type: "time", domain: [0, 2] })); }
+        try { api.formatTimeTick(.5); }
         catch(e) { fractionalError = e.message; }
-        return { rows, fractionalError };
+        return { rows, fractionalError, shortTicks: api.timeTicks([0, 2], 5) };
       }, { apiPath });
+      equal(raw.shortTicks, [0, 1, 2], `${engine}: short domains use only representable milliseconds`);
       check(/fractional-millisecond formatting is unsupported/.test(raw.fractionalError), `${engine}: reject distinct sub-millisecond ticks rather than truncate`);
       for (const row of raw.rows) {
         check(row.restored && row.rejected && row.rejectedStateRestored, `${engine}/${row.route}/${row.align}/${row.baseline}: inherited Canvas text state restored`);

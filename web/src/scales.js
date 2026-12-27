@@ -24,9 +24,63 @@ export function bandScale(domain, range, { padding = 0.12 } = {}) {
   return scale;
 }
 
+const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+const CLOCK_STEPS = [1, 2, 5, 10, 15, 20, 30];
+const UTC_STEPS = [
+  1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500,
+  ...CLOCK_STEPS.map(n => n * SECOND), ...CLOCK_STEPS.map(n => n * MINUTE),
+  ...[1, 2, 3, 4, 6, 12].map(n => n * HOUR),
+  ...[1, 2, 3, 7, 14].map(n => n * DAY),
+];
+
+// Work in integer milliseconds or integer month numbers. Align by remainder
+// so that neither epoch-sized rounding nor negative dates shift the grid.
+function alignedTicks(low, high, step, count, offset = 0) {
+  if (high - low >= (count + 1) * step) return null;
+  const first = low + ((offset - low % step + step) % step);
+  const values = [];
+  for (let value = first; value <= high; value += step) {
+    if (values.length === count) return null;
+    values.push(value);
+  }
+  return values.length >= 2 ? values : null;
+}
+
+function utcTicks(low, high, count) {
+  for (const step of UTC_STEPS) {
+    // 1970-01-05 was a Monday.
+    const values = alignedTicks(low, high, step, count, step >= 7 * DAY ? 4 * DAY : 0);
+    if (values) return values;
+  }
+
+  const start = new Date(low), end = new Date(high);
+  const first = start.getUTCFullYear() * 12 + start.getUTCMonth()
+    + Number(start.getUTCDate() !== 1 || low % DAY !== 0);
+  const last = end.getUTCFullYear() * 12 + end.getUTCMonth();
+  const steps = [1, 2, 3, 6];
+  for (let years = 1; years <= 100000; years *= 10) steps.push(12 * years, 24 * years, 60 * years);
+  for (const step of steps) {
+    const months = alignedTicks(first, last, step, count);
+    // setUTCFullYear preserves years 0–99 and normalizes negative months.
+    if (months) return months.map(month => new Date(0).setUTCFullYear(0, month, 1));
+  }
+  return [low, high];
+}
+
 export function timeTicks(domain, count = 6) {
-  const numeric = domain.map((value, index) => parseTime(value, `time domain[${index}]`));
-  return ticks(numeric, count);
+  if (domain.length !== 2) throw new RangeError("time ticks require two domain endpoints");
+  if (!Number.isInteger(count) || count < 1 || count > 10000) throw new RangeError("time tick count must be an integer from 1 to 10000");
+  const a = parseTime(domain[0], "time domain[0]"), b = parseTime(domain[1], "time domain[1]");
+  if (Math.max(Math.abs(a), Math.abs(b)) > 8640000000000000) throw new RangeError("time domain exceeds JavaScript Date range");
+  // Automatic domain padding can be fractional. Only the tick search moves
+  // inward to representable instants. The scale and observations stay intact.
+  const low = Math.ceil(Math.min(a, b)) || 0, high = Math.floor(Math.max(a, b)) || 0;
+  if (low > high || (low === high && a !== b && count > 1)) {
+    throw new RangeError("time domain has too few whole milliseconds for distinct UTC ticks");
+  }
+  if (low === high || count === 1) return [a > b ? high : low];
+  const values = utcTicks(low, high, count);
+  return a > b ? values.reverse() : values;
 }
 
 // Internal axis helpers keep public time APIs unchanged. Precision is selected

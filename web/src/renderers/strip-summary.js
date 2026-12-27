@@ -37,7 +37,8 @@ export function compileStripScene({ panel, contract, prepared, styles, markId })
 }
 
 export function drawStrip(context, env) {
-  const {contract,prepared,layout,progress,settled}=env, presentation=contract.presentation??{}, scales=numericScales(prepared.points,{...contract.data,xDomain:[-.5,contract.data.groups.length-.5]},layout,{categorical:true,domains:env.domains});
+  const { contract, prepared, layout, progress, settled } = env, presentation = contract.presentation ?? {};
+  const scales = numericScales(prepared.points, contract, layout, { categorical: true, domains: env.domains });
   drawAxes(context,{config:contract,layout,scales,xTicks:contract.data.groups.map((_,i)=>i),yTicks:scales.yTicks,xCategories:contract.data.groups});
   prepared.points.forEach((point)=>drawScopePoint(context,pointMotionState(point,progress,scales,layout.plot),{color:contract.theme.series[point.colorIndex%contract.theme.series.length],edge:contract.theme.seriesEdges?.[point.colorIndex%contract.theme.series.length],radius:Math.max(3.4,Math.sqrt(contract.profile.markerSize)*.62*layout.scale)*(presentation.markerScale??1),trailAlpha:contract.motion.trailAlpha,settled,shape:presentation.seriesMarkers?.[point.colorIndex%presentation.seriesMarkers.length]??"ring"}));
   if(contract.data.summary==="median") { const cp=compileProgress(progress,contract.timeline); context.save(); context.strokeStyle=contract.theme.summaryCore; context.lineWidth=Math.max(1.2,2*layout.scale); context.globalAlpha=.84*cp; prepared.medians.forEach((m)=>{context.beginPath();context.moveTo(scales.x(m.x-.22*cp),scales.y(m.y));context.lineTo(scales.x(m.x+.22*cp),scales.y(m.y));context.stroke();});context.restore(); }

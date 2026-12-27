@@ -148,7 +148,7 @@ export function drawLine(context, env) {
   const presentation = contract.presentation ?? {};
   const domains = prepared.missingObservations && !env.domains?.x
     ? { ...env.domains, x: contract.xScale?.domain ?? contract.data.xDomain ?? extent(contract.data.x) } : env.domains;
-  const scales = numericScales(prepared.points, contract.data, layout, { domains });
+  const scales = numericScales(prepared.points, contract, layout, { domains });
   drawAxes(context, { config: contract, layout, scales, xTicks: scales.xTicks, yTicks: scales.yTicks });
   contract.data.series.forEach((series, colorIndex) => {
     const points = prepared.points.filter((p) => p.colorIndex === colorIndex);
