@@ -192,7 +192,7 @@ export function drawText(context, { config, layout, legend, legendPosition = "to
     const shape = item.style?.glyph ?? seriesMarkers[item.colorIndex % Math.max(1, seriesMarkers.length)] ?? "ring";
     if (left) {
       const x = plot.left + 14 * layout.scale;
-      if (legendStyle === "line") {
+      if (legendStyle === "line" && item.lineSample !== false) {
         if (edge) { context.strokeStyle = edge; context.lineWidth = Math.max(2, 2.8 * layout.scale); context.beginPath(); context.moveTo(x - 3 * layout.scale, y); context.lineTo(x + 27 * layout.scale, y); context.stroke(); }
         context.strokeStyle = color; context.lineWidth = Math.max(1.2, 1.65 * layout.scale); context.beginPath(); context.moveTo(x - 3 * layout.scale, y); context.lineTo(x + 27 * layout.scale, y); context.stroke();
         markerPath(context, x + 12 * layout.scale, y, 4 * layout.scale, shape); context.stroke();
@@ -205,7 +205,7 @@ export function drawText(context, { config, layout, legend, legendPosition = "to
       context.fillText(item.label, tx, y);
       const width = context.measureText(item.label).width;
       const x = tx - width - 15 * layout.scale;
-      if (legendStyle === "line") {
+      if (legendStyle === "line" && item.lineSample !== false) {
         if (edge) { context.strokeStyle = edge; context.lineWidth = Math.max(2, 2.8 * layout.scale); context.beginPath(); context.moveTo(x - 27 * layout.scale, y); context.lineTo(x + 3 * layout.scale, y); context.stroke(); }
         context.strokeStyle = color; context.lineWidth = Math.max(1.2, 1.65 * layout.scale); context.beginPath(); context.moveTo(x - 27 * layout.scale, y); context.lineTo(x + 3 * layout.scale, y); context.stroke();
         markerPath(context, x - 12 * layout.scale, y, 4 * layout.scale, shape); context.stroke();

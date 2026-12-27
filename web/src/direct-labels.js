@@ -29,6 +29,7 @@ export function planDirectLabels(scene, resolved, measure) {
   const p=resolved.panels[0], input=p.directLabelsInput, plot=p.axes.plot??p.layout.plot;
   if(!input || p.renderer!=='line') return fail('unsupported-geometry');
   const data=input.data;
+  if(data.series.some(s=>s.y.includes(null))) return fail('missing-observations');
   if(data.series.length<2 || data.series.length>3) return fail('unsupported-series-count');
   if(p.scales.x.type!=='linear'||p.scales.y.type!=='linear'||p.encoding.interpolation!=='linear'
     ||input.pose || data.x.length<2 || data.x.some((x,i)=>!Number.isFinite(x)||(i>0&&x<=data.x[i-1]))

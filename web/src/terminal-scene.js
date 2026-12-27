@@ -8,6 +8,7 @@ import { collectSeriesKeys, legendWithStyles, resolveSeriesStyles } from "./seri
 import { compileMotionPlan, assertTerminalMotionIdentity } from "./motion-plan.js";
 import { auditPaperTheme, themeResolutionForProfile } from "./paper-profile.js";
 import { validateEvidenceCoverage } from "./evidence-coverage.js";
+import { lineSegments } from "./renderers/line.js";
 
 export const TERMINAL_SCENE_VERSION = "figurestead.scene/1";
 
@@ -26,13 +27,14 @@ function lineMarks(panel, contract, prepared, styles) {
     points.forEach((point) => marks.push({
       id: markId(panel, "point", series.key, point.index), kind: "point", series: series.key,
       x: point.x, y: point.y, style,
+      ...(point.breakBefore ? { breakBefore: true } : {}),
       ...(point.markerVisible === false ? { markerVisible: false } : {}),
     }));
-    for (let index = 1; index < points.length; index += 1) marks.push({
-      id: markId(panel, "segment", series.key, index - 1, index), kind: "segment", series: series.key,
+    for (const { left, right } of lineSegments(points)) marks.push({
+      id: markId(panel, "segment", series.key, left.index, right.index), kind: "segment", series: series.key,
       interpolation: contract.encoding.interpolation,
-      from: { x: points[index - 1].x, y: points[index - 1].y },
-      to: { x: points[index].x, y: points[index].y }, style,
+      from: { x: left.x, y: left.y },
+      to: { x: right.x, y: right.y }, style,
     });
   });
   return marks;
@@ -164,6 +166,7 @@ export function compileFigureModel(input, options = {}) {
         panel.renderer === "line" && !defaultMarks.some(mark => mark.kind === "segment" && mark.series === item.key)
           ? { ...item, lineSample: false } : item),
       meta: compiled.meta ?? null,
+      ...(panel.renderer === "line" && prepared.missingObservations ? { missingObservations: prepared.missingObservations } : {}),
       ...(contract.style.directLabels ? { directLabelsInput: { data: panel.renderer === "line" ? { ...child.data, series: child.data.series.map((s,i) => {
         const authored = (input.panels?.[panelIndex]?.data ?? input.data)?.series?.[i];
         return { ...s, label: authored && Object.hasOwn(authored,"label") ? authored.label : s.label };
@@ -197,7 +200,10 @@ export function compileTerminalScene(input, options = {}) {
 }
 
 export function terminalEvidence(scene) {
-  return scene.panels.map((panel) => ({ panelId: panel.id, marks: panel.marks.map((mark) => ({ ...mark })) }));
+  return scene.panels.map((panel) => ({
+    panelId: panel.id, marks: panel.marks.map((mark) => ({ ...mark })),
+    ...(panel.missingObservations ? { missingObservations: panel.missingObservations.map(item => ({ ...item })) } : {}),
+  }));
 }
 
 function sorted(value) {
@@ -218,6 +224,7 @@ export function canonicalTerminalEvidence(scene) {
       id: panel.id, renderer: panel.renderer, encoding: panel.encoding, domain: panel.domain,
       categories: panel.categories, denominator: panel.denominator, notes: panel.notes,
       ...(panel.categoryLabels ? { categoryLabels: panel.categoryLabels } : {}),
+      ...(panel.missingObservations ? { missingObservations: panel.missingObservations } : {}),
       marks: panel.marks.map(({ style: _style, ...mark }) => mark),
     })),
   });

@@ -40,15 +40,23 @@ const mutations = [
 ];
 
 export function numericRejectionCases(theme) {
-  return fields.flatMap(([renderer, field]) => mutations.map(([mutation, index, change]) => ({
-    name: `${renderer}/${field}/${mutation}`, renderer,
-    dataPath: `${field}${index === null ? "" : `[${index}]`}`,
-    make() {
-      const contract = numericContract(theme, renderer), data = contract.panels[0].data;
-      const owner = field === "series[0].y" ? data.series[0] : data;
-      const key = field === "series[0].y" ? "y" : field;
-      owner[key] = change(owner[key]) ?? owner[key];
-      return contract;
-    },
-  })));
+  return fields.flatMap(([renderer, field]) => mutations.map(([mutation, index, change]) => {
+    // A single explicit null is a valid line gap. A wholly absent series is not.
+    if (field === "series[0].y" && mutation === "null") {
+      mutation = "all-null";
+      index = null;
+      change = values => values.map(() => null);
+    }
+    return {
+      name: `${renderer}/${field}/${mutation}`, renderer,
+      dataPath: `${field}${index === null ? "" : `[${index}]`}`,
+      make() {
+        const contract = numericContract(theme, renderer), data = contract.panels[0].data;
+        const owner = field === "series[0].y" ? data.series[0] : data;
+        const key = field === "series[0].y" ? "y" : field;
+        owner[key] = change(owner[key]) ?? owner[key];
+        return contract;
+      },
+    };
+  }));
 }

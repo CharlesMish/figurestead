@@ -39,6 +39,9 @@ test('ordinary evidence coverage errors are unchanged with opt-in',()=>{
   assert.deepEqual(errors[0],errors[1]);
  }
 });
+test('leading, interior and trailing gaps preserve the ordinary legend and plot',()=>{
+ for(const i of [0,1,2])fallback(c=>{c.panels[0].data.series[1].y[i]=null;},'missing-observations');
+});
 test('admitted terminal center with clipped ink falls back',()=>{fallback(c=>c.panels[0].data.xDomain=[0,2],'terminal-marker-clipped');});
 test('structural path, count and text eligibility',()=>{
  fallback(c=>c.panels[0].data.x=[0,0,2],'unsupported-geometry');fallback(c=>{c.panels[0].data.x=[0,2,1];c.panels[0].data.revealOrder='random';},'unsupported-geometry');

@@ -79,6 +79,44 @@ const base = process.env.FIGURESTEAD_BASE_URL || "http://127.0.0.1:4179/";
             }
           } finally { figure.destroy(); canvas.remove(); }
         }
+        // Check the real Canvas and the companion across both update routes.
+        const gapped = numericContract(theme), panel = gapped.panels[0];
+        panel.xScale = { type: "time" };
+        panel.yScale = { type: "linear", domain: [0, 3] };
+        panel.presentation = { legend: "none" };
+        const days = [2, 3, 4, 5, 6].map(day => Date.UTC(2026, 10, day));
+        panel.data.x = days;
+        panel.data.series[0].y = [1, 1, null, 1, 1];
+        panel.data.series[1].y = [2, 2, 2, 2, 2];
+        gapped.style.markerStride = 3;
+        const canvas = canvasFor(), chart = api.createFigurestead(canvas, gapped, options);
+        try {
+          const row = () => Array.from(canvas.nextElementSibling.querySelectorAll("tbody tr")[2].cells, c => c.textContent);
+          const painted = (x, y) => {
+            const axes = chart.getResolvedScene().panels[0].axes;
+            const pixels = canvas.getContext("2d").getImageData(Math.round(axes.x(x)) - 6, Math.round(axes.y(y)) - 6, 13, 13).data;
+            // Both series colors have dark red channels. Panel and grid are light.
+            return pixels.some((value, i) => i % 4 === 0 && value < 170);
+          };
+          const checkGap = () => {
+            same(row(), ["2026-11-04", "Missing", "2"], "lossless UTC table row");
+            check(!painted(days[2], 1), "a stroke crossed the missing value");
+            check(painted(days[1], 1) && painted(days[3], 1), "missing run endpoints");
+            check(painted(days[2], 2), "comparison disappeared");
+            const marks = chart.getResolvedScene().panels[0].marks;
+            check(marks.some(m => m.kind === "point" && m.series === "B" && m.x === days[2]), "comparison marker skipped by stride");
+          };
+          checkGap();
+          const complete = structuredClone(panel.data);
+          complete.series[0].y[2] = 1;
+          chart.setData(complete);
+          check(painted(days[2], 1) && row()[1] === "1", "repair left a stale gap");
+          chart.setData(panel.data);
+          checkGap();
+          chart.setConfig(gapped);
+          chart.resize();
+          checkGap();
+        } finally { chart.destroy(); canvas.remove(); }
         same(runtimeErrors, [], "synchronous rejection must not become a draw error");
         return { caseCount: cases.length, executed, identityStages, runtimeErrors };
       });

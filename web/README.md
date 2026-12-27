@@ -183,7 +183,21 @@ Opt-in `style.markerStride` controls marker display by authored observation inde
 
 `setData` now reserves first-encounter ranks for removed keys and assigns newcomers new ranks. `setConfig` still replaces/reset the contract. Empty strip groups retain categories without invented medians; point-only lines have marker-only legends; collision-safe IDs keep export resources associated with their own marks. Continuous authored rhythm survives segment subdivision and marker holes.
 
-See the [release notes](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/release/notes/0.9.0a3-web-alpha.4.md) and [line semantics](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/line-series-semantics.md). Browser y missingness remains unsupported. These additions do not expand the bounded reference designation or direct-label profile.
+See the [release notes](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/release/notes/0.9.0a3-web-alpha.4.md) and [line semantics](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/line-series-semantics.md). These additions do not expand the bounded reference designation or direct-label profile.
+
+## Missing observations in line series
+
+**Source addition after alpha.8.** Keep the shared x array intact. In a line
+panel, use `y: [12.5, null, 16.5]` to leave the middle reading missing. A
+comparison on the same x array can still draw `y: [13.2, 14.3, 14.35]`.
+A gap breaks only the affected trace, including during animation. The
+companion table keeps the row and the SVG description reports the gap.
+Put any essential qualification in the visible title or subtitle as well.
+
+Each series needs at least one finite y. Array holes, undefined, NaN and
+infinities remain invalid. All x values must be finite. Sparse cadence keeps
+run endpoints and observations opposite a gap. Direct-label requests on
+gapped lines use the ordinary legend.
 
 ## Controller failures
 

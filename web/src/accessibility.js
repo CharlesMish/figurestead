@@ -1,4 +1,5 @@
 import { panelContract } from "./figure.js";
+import { utcTimeLabel } from "./factual-description.js";
 
 const el = (name, text) => { const node = document.createElement(name); if (text != null) node.textContent = text; return node; };
 
@@ -7,8 +8,25 @@ function appendTable(root, panel, description, { interactive = false } = {}) {
   const table = el("table");
   table.append(el("caption", `${panel.spec.title || panel.renderer} data`));
   const head = el("thead"), body = el("tbody"), headingRow = el("tr");
-  description.headers.forEach((value) => headingRow.append(el("th", value))); head.append(headingRow);
-  description.rows.forEach((row) => { const tr = el("tr"); row.forEach((value, index) => { const cell = el(index === 0 ? "th" : "td", String(value)); if (index === 0) cell.scope = "row"; tr.append(cell); }); body.append(tr); });
+  // The public description retains numeric coordinates. Show the same UTC
+  // instants as the gap summary in both visible and screen-reader tables.
+  const showTime = panel.renderer === "line" && panel.xScale?.type === "time"
+    && panel.data.series.some((item) => item.y.includes(null));
+  description.headers.forEach((value, index) => {
+    const utc = showTime && index === 0 && !/\bUTC\b/i.test(value);
+    headingRow.append(el("th", utc ? `${value} (UTC)` : value));
+  });
+  head.append(headingRow);
+  description.rows.forEach((row) => {
+    const tr = el("tr");
+    row.forEach((value, index) => {
+      const text = showTime && index === 0 ? utcTimeLabel(value) : String(value);
+      const cell = el(index === 0 ? "th" : "td", text);
+      if (index === 0) cell.scope = "row";
+      tr.append(cell);
+    });
+    body.append(tr);
+  });
   table.append(head, body);
   if (!interactive) { root.append(table); return; }
   const details = el("details"), summary = el("summary", `View ${panel.spec.title || panel.renderer} data`);
