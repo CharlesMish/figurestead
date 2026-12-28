@@ -54,6 +54,34 @@ images, use Matplotlib's `figure.savefig` and manage those outputs directly.
 The source distribution includes the plotting reference and runnable examples
 in `examples/`. Inspect each export at its intended reading size.
 
+## Earlier Python releases
+
+Published in a7: Figurestead-authored legend labels that begin with an
+underscore, including literal `_nolegend_`, stay eligible for ordinary legends
+and direct-label fallback. Caller-owned Matplotlib artists keep Matplotlib's
+own underscore rules. Ordinary `heatmap()` turns profile gridlines off after
+axis styling so those lines do not cross cell centers. `line()` still draws its
+profile grid. Those repairs do not add observations, a new scale, or a browser heatmap.
+
+### New in published 0.9.0a8, and absent from published 0.9.0a7
+
+- `scatter` and `strip_summary` accept optional `series_slots` for persistent
+  point-series color and glyph identity. Omitting the map keeps the previous marks.
+- Optional `point_style` and `series_styles` set marker size, opacity, and
+  glyph without moving coordinates or changing which rows are drawn.
+- Optional `draw_order` and `legend_order` set painting order and legend
+  reading order independently. Omitting either leaves that order unchanged.
+- Histogram `shared_bins=False` remains the default. `shared_bins=True` uses
+  one pooled scalar binning for every dataset. Explicit edges are unchanged.
+- Histogram `stat="count"` remains the default. `stat="fraction"` divides each
+  bin count by the full sample size. It is not a density and not an empirical CDF.
+- `ecdf()` draws a right-continuous empirical CDF. Each dataset is divided by
+  its own sample size. The stroke is a marker-free orthogonal step.
+  `render("ecdf", values=...)` calls the same plotter.
+
+There is no browser empirical CDF. The browser and Python renderers have
+different coverage. Check the documentation for the installed version.
+
 [Source](https://github.com/CharlesMish/figurestead)
 · [Issue tracker](https://github.com/CharlesMish/figurestead/issues)
 
