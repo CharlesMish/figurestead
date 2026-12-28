@@ -4,7 +4,18 @@ This directory defines the retained-candidate lifecycle for
 `@figurestead/web`. It began after `0.9.0-alpha.1`; it does not claim that the
 already-published first alpha used this repaired process.
 
-## Published alpha.8 (2026-11-26 America/Chicago)
+## Published alpha.9 · December 27, 2026 (America/Chicago)
+
+Install `npm install --save-exact @figurestead/web@0.9.0-alpha.9`.
+The [publication run](https://github.com/CharlesMish/figurestead/actions/runs/52212696121)
+used protected-main commit `79eda226ff32f003712aee2a9607cd3ef467499f`.
+The first attempt published the archive and then timed out during registry
+readback. The verification job alone was retried and passed. The public
+archive matches the [retained checksum](0.9.0-alpha.9/SHA256SUMS.txt).
+The `alpha` tag selects alpha.9 and `latest` remains alpha.1.
+See the [coordinated release record](../README.md). Do not republish.
+
+## Historical alpha.8 (2026-11-26 America/Chicago)
 
 `@figurestead/web@0.9.0-alpha.8` is public from the exact retained archive under `0.9.0-alpha.8`, at protected-main commit `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). The tarball is 108701 bytes, sha256 `1236ad8cfead12db6d979b8505cdd70fb80d6554faf974a2ae224248c5eb6113`. It carries PR #67's tick-label correction and PR #69's SVG legend glyphs. The coordinated Python `0.9.0a7` release carries PR #68 and PR #70. npm `alpha` points at alpha.8 and `latest` remains alpha.1. The [preparation notes](../notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record.
 

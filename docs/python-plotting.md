@@ -1,11 +1,9 @@
 # Python plotting reference
 
-This reference distinguishes published Python **figurestead==0.9.0a8** from
-the source changes below. For new examples, see [scatter membership](scatter-membership.md),
+This reference covers published Python **figurestead==0.9.0a9**. See [scatter membership](scatter-membership.md),
 [histogram fractions across unequal samples](histogram-medians.md#compare-datasets-of-different-sizes)
 and [diverging categorical matrices](diverging-matrix.md).
-The point-series, histogram, and empirical-CDF controls below are in that
-package: `series_slots`, `point_style`, `series_styles`, `draw_order`,
+Python 0.9.0a9 retains the controls introduced in 0.9.0a8, including `series_slots`, `point_style`, `series_styles`, `draw_order`,
 `legend_order`, `shared_bins`, `stat="fraction"`, and `ecdf()`. They are
 absent from published 0.9.0a7. There is no browser empirical CDF.
 Published **figurestead==0.9.0a7** contains line, scatter, histogram, strip
@@ -42,7 +40,7 @@ is insufficient; optional signatures use spare space or are omitted. Caller-owne
 axes keep caller-owned margins. See [layout and safe exports](python-layout-and-comparison.md).
 
 The [title and focus bounds check](python-layout-and-comparison.md#title-and-focus-bounds)
-is available in source after 0.9.0a8.
+is included in Python 0.9.0a9.
 
 ## Literal dollars and intentional MathText
 
@@ -62,7 +60,7 @@ that treatment retains its separate literal-ASCII contract.
 
 ## Plotters
 
-Published figurestead==0.9.0a8 contains line, scatter, histogram, strip summary,
+Published figurestead==0.9.0a9 contains line, scatter, histogram, strip summary,
 heatmap, and `ecdf()`. The point-series, histogram, and `ecdf()` controls in
 this section are in that package. They are absent from published 0.9.0a7.
 There is no browser empirical CDF.
@@ -216,7 +214,7 @@ sample of 1,501 distinct values. `render("ecdf", values=...)` calls this plotter
 
 `line` `labels`, `series_keys`, and `series_slots`, `histogram` `labels`,
 heatmap `xlabels` and `ylabels`, and `strip_summary` `order` are positional.
-Published Python 0.9.0a8 accepts a set or frozenset in these seven fields.
+Python 0.9.0a8 accepted a set or frozenset in these seven fields.
 That acceptance can silently produce an unintended positional assignment.
 Use an ordered list or tuple:
 
@@ -232,7 +230,7 @@ row stays Projected, with y `[9, 8]` and a dash. `line_styles` and scatter
 `series_slots` remain keyed mappings. `strip_summary` `order` places whole
 categories on the x axis; it does not rename a numeric row.
 
-The unreleased source change rejects a set or frozenset, including a
+Python 0.9.0a9 rejects a set or frozenset, including a
 subclass, before figure creation or axes mutation.
 
 Do not pass mismatched vectors, silently discard missing observations, or treat
@@ -244,7 +242,7 @@ emit warnings; use covering edges or explain exclusions visibly in the figure.
 
 Ordinary static Python lines can use NaN y values as explicit breaks under the
 [documented line rules](line-series-semantics.md). They do not reconnect or
-impute; shared x remains finite. Browser arrays remain dense and finite.
+impute; shared x remains finite. Browser alpha.9 keeps dense arrays and accepts [explicit null line y values](line-series-semantics.md#browser-line-gaps).
 The [direct-label treatment](direct-series-labels.md) is limited to supported
 ordinary one-panel 2–3-series layouts and may retain the complete ordinary
 legend. No palette length establishes a qualified series count.

@@ -2,17 +2,22 @@
 
 Figurestead is an experimental scientific figure system with Python and framework-free browser surfaces. It shares figure-contract and theme semantics across runtimes while keeping scientific output deterministic and inspectable.
 
-Published Python `figurestead==0.9.0a8` and browser `@figurestead/web@0.9.0-alpha.8`. Python reached [TestPyPI](https://github.com/CharlesMish/figurestead/actions/runs/46563281658) and [PyPI](https://github.com/CharlesMish/figurestead/actions/runs/46564042788) on November 30, 2026 (America/Chicago). The [Python prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) was published December 1, 2026 (America/Chicago) at protected-main commit `8342cf4d23bbd8e38066b35274e030e02da19b4b`. The browser package remains the November 26, 2026 publication ([alpha.8 release](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) at `6099ab719bab5ab8cdaea06777268cec18c38e84`). The package counters are independent. npm `alpha` points to alpha.8; `latest` intentionally remains alpha.1. The retained browser tarball and the Python 0.9.0a7 archives were not produced by this Python release. The [retained release records](release/README.md) keep those bytes separate.
+## Python 0.9.0a9 and browser 0.9.0-alpha.9
 
-## Current published Python: 0.9.0a8
+Install the published packages below. Both shipped on December 27, 2026 (America/Chicago).
+See the [release record](release/README.md) for downloads, checksums and provenance.
 
-This release adds the accepted point-series, histogram, and empirical-CDF controls from PRs #73 through #78. `scatter` and `strip_summary` accept optional `series_slots`, `point_style`, `series_styles`, `draw_order`, and `legend_order`. `histogram` accepts optional `shared_bins` and `stat="fraction"`. `ecdf()` is the sixth ordinary Python plotter. Omitting each new optional argument keeps the published 0.9.0a7 presentation of that plotter. There is no browser empirical CDF. Read the [Python prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) and the [plotting reference](docs/python-plotting.md). The original [preparation notes](release/notes/0.9.0a8.md) remain a preparation-time record.
+- **Overlapping points.** [Keep the IDs behind each scatter point](docs/scatter-membership.md)
+  and check a saved table against the original rows. A ring can mark several locations.
+- **Signed values.** Choose a fixed domain and a [diverging center](docs/diverging-matrix.md)
+  for Python categorical matrices. Zero, missing data and insufficient samples remain distinct.
+- **Exports.** Use ordered positional metadata. Check [titles and focus labels](docs/python-layout-and-comparison.md#title-and-focus-bounds)
+  at export size. Widen the figure or reposition text if it would be clipped.
+- **Browser time series.** Keep the full calendar and put [`null` only in the affected line](docs/line-series-semantics.md#browser-line-gaps).
+  [UTC ticks](docs/browser-axis-ticks.md) can distinguish five instants across four milliseconds.
 
-## Browser package remains 0.9.0-alpha.8
-
-The browser package ships PR #67's truthful numeric and UTC tick labels and PR #69's SVG point-series legend glyphs. Published Python 0.9.0a7, the Python package coordinated with that browser release, ships PR #68's literal legend labels and PR #70's heatmap profile-grid suppression. These preserve source observations and the existing schema/API. Read the [browser prerelease](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-alpha.8) and [current-source documentation](docs/README.md). The original [preparation notes](release/notes/0.9.0a7-web-alpha.8.md) remain a preparation-time record. The retained browser tarball stays bound to `6099ab719bab5ab8cdaea06777268cec18c38e84` and is not Python 0.9.0a8 output.
-
-PR #66 reconciled living publication documentation after a6/alpha.7. It did not add a package capability. Historical a6/alpha.7 artifacts, gallery generations and original preparation records remain version-bound. No new universal contrast, accessibility, print or high-series identity qualification is claimed.
+The six Python plotters include `ecdf()`. The browser has no empirical CDF.
+npm `alpha` selects alpha.9 and `latest` remains alpha.1. Pin exact versions for repeatable installs.
 
 ## Start here
 
@@ -24,7 +29,7 @@ checks, and the Python/browser capability boundary.
 ### Python
 
 ```bash
-python -m pip install figurestead==0.9.0a8
+python -m pip install figurestead==0.9.0a9
 python -c "from importlib.metadata import version; print(version('figurestead'))"
 ```
 
@@ -51,11 +56,11 @@ direct-write API. See [safe exports and footer recovery](docs/python-layout-and-
 ### Browser
 
 ```bash
-npm install --save-exact @figurestead/web@0.9.0-alpha.8
+npm install --save-exact @figurestead/web@0.9.0-alpha.9
 npm ls @figurestead/web
 ```
 
-Requires Node >=22.22.0. Follow the [installed-package first figure](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/web/README.md#first-figure)
+Requires Node >=22.22.0. Follow the [installed-package first figure](web/README.md#first-figure)
 for the complete `index.html`, `main.js`, and Vite command. The package exports
 `createFigurestead`; rendering requires a complete normalized figure contract.
 The [repository example](examples/browser-first-success/) is a separate source-development route.
@@ -66,11 +71,11 @@ Python and browser surfaces share normalized figure-contract vocabulary and sele
 
 Default line series combine color with persistent open **circle (S1), square (S2), and upright triangle (S3)** markers and matching line-and-marker legends. Line rhythm remains an independent semantic channel. Python callers can carry `series_slots=[1, 2]` when rebuilding filtered S2/S3 rows; browser `setData` retains established keyed identity through supported filtering/reordering and partial style overrides. `setConfig` replaces the contract.
 
-Lavender Fog Notebook is the reference light theme; Ultraviolet Laboratory is the reference dark theme for the [bounded three-series line profile](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/docs/reference-themes.md), not universal accessibility, CVD or print qualification. Default theme selections are unchanged.
+Lavender Fog Notebook is the reference light theme; Ultraviolet Laboratory is the reference dark theme for the [bounded three-series line profile](docs/reference-themes.md), not universal accessibility, CVD or print qualification. Default theme selections are unchanged.
 
 Opt in with Python `line(..., direct_labels=True)` or browser `style: { directLabels: true }`. Direct labels reuse the actual body marker identity beside the traces. V1 covers ordinary one-panel, 2–3-series line figures with single-line printable ASCII labels. Unsupported or insufficient layouts fall back atomically to the ordinary legend. This treatment does not support Unicode, multiline or math interpretation; printable ASCII math punctuation is literal. Active browser transitions use ordinary treatment until settled, and exports without trustworthy measurement retain the ordinary legend.
 
-See the [ordinary/direct-label example](https://github.com/CharlesMish/figurestead/tree/v0.9.0-alpha.8/examples/direct-series-labels) and [detailed direct-label contract](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/docs/direct-series-labels.md). The [explicit rendered-series contrast audit](https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/docs/rendered-series-contrast.md) measures caller-specified rendering facts separately from the static palette audit.
+See the [ordinary/direct-label example](examples/direct-series-labels) and [detailed direct-label contract](docs/direct-series-labels.md). The [explicit rendered-series contrast audit](docs/rendered-series-contrast.md) measures caller-specified rendering facts separately from the static palette audit.
 
 ## Features carried forward from a3 / alpha.4
 

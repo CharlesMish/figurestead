@@ -73,5 +73,5 @@ Direct regressions: `audit/current-head-hardening/test_direct_labels.py`, `web/t
 Since Python `0.9.0a3`, valid NaN y in gapped lines causes whole-treatment
 `missing-observations` fallback before gutter allocation. The ordinary legend
 remains truthful (marker-only for NaN-bearing all-isolated traces). Invalid
-ordinary input still raises. The browser source after alpha.8 uses the same fallback
+ordinary input still raises. Browser alpha.9 uses the same fallback
 for [explicit null y values](line-series-semantics.md#browser-line-gaps).

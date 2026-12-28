@@ -1,6 +1,6 @@
 # Browser numeric and UTC axis ticks
 
-## UTC selection in source after browser 0.9.0-alpha.8
+## UTC selection in browser 0.9.0-alpha.9
 
 With five requested ticks, a daily series from September 1 through December 6,
 2026 now gets September, October, November and December 1 at 00:00 UTC.
@@ -9,6 +9,8 @@ follow elapsed time, including the different lengths of the months. A calendar
 tick doesn't imply an observation at that instant.
 
 ```js
+import { timeTicks } from "@figurestead/web";
+
 const t = Date.UTC(2026, 10, 4);
 timeTicks([t, t + 4], 5).map(value => value - t); // [0, 1, 2, 3, 4]
 timeTicks([t + 3, t + 7], 5).map(value => value - t); // [3, 4, 5, 6, 7]
@@ -51,5 +53,4 @@ that case. Ordinary numeric and category tick selection is unchanged.
 Browser 0.9.0-alpha.8 introduced exact label formatting. Its earlier selector
 rounds to twelve significant digits, so a modern four-millisecond span can
 collapse to one repeated timestamp. It also generates fractional ticks for
-`[0, 2]` that fail during formatting. The selection fixes above are in source
-only. Python and published packages are unchanged.
+`[0, 2]` that fail during formatting. Browser 0.9.0-alpha.9 includes the selection fixes above.

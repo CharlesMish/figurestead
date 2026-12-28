@@ -10,8 +10,7 @@ export bounds checks for titles and focus labels, and an optional diverging
 scale for the categorical matrix extension. It requires Python >=3.10,
 Matplotlib >=3.7, NumPy >=1.24 and Pillow >=10.
 
-For review, install the supplied wheel in a fresh environment. Once this
-exact version is available on PyPI, install with
+Install this published release in a fresh environment with
 `python -m pip install figurestead==0.9.0a9`. The browser package has an
 independent version and release process.
 

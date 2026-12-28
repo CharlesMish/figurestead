@@ -16,11 +16,11 @@ The endpoints are componentwise ordered, so every channel moves monotonically. S
 
 The endpoint values are Figurestead design constants from the retained sequential-ramp study, not accessibility thresholds or a claim of optimality. Monotone lightness does **not** establish perceptual uniformity, CVD qualification, print qualification or 256 distinguishable levels.
 
-Theme palettes themselves are unchanged. Line-series identity and browser rendering are unchanged. The categorical-matrix extension, including its annotation and missing/insufficient-cell policies, retains its existing ramp pending a separate migration. Historical specimens remain records of the source that produced them.
+Theme palettes themselves are unchanged. Line-series identity and browser rendering are unchanged. The categorical-matrix extension, including its annotation and missing/insufficient-cell policies, keeps its default ramp. Python 0.9.0a9 adds an opt-in [diverging scale](diverging-matrix.md). Historical specimens remain records of the source that produced them.
 
 ## Published alpha.4 release summary
 
-Python heatmaps now use a theme-derived sequential ramp with monotone lightness, replacing the field/panel/primary/summary token sequence. This changes heatmap colors while preserving data and normalization. Theme palettes and line-series identity are unchanged. The categorical-matrix extension retains its existing rendering until its separate migration.
+Python heatmaps now use a theme-derived sequential ramp with monotone lightness, replacing the field/panel/primary/summary token sequence. This changes heatmap colors while preserving data and normalization. Theme palettes and line-series identity are unchanged. The categorical-matrix extension retains its existing rendering by default.
 
 ## Profile gridlines — published in Python 0.9.0a7
 
