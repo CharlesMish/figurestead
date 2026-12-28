@@ -5,6 +5,13 @@ Python 0.9.0a8 is the current Python install. The browser package remains alpha.
 The Python and browser counters are independent; npm `alpha` is alpha.8 and `latest` remains alpha.1.
 There is no browser empirical CDF.
 
+## Source studies after a8
+
+- [Trace observations at exactly coincident points](scatter-membership.md)
+- [Compare unequal samples on common bins](histogram-medians.md#compare-datasets-of-different-sizes) using the existing a8 fraction mode
+- [Choose a center for a diverging matrix](diverging-matrix.md)
+- [Keep UTC instants distinct](browser-axis-ticks.md)
+
 ## Make a figure
 
 - [Install and make your first figure](getting-started.md)

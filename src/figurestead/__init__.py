@@ -3,6 +3,7 @@
 from .core import PlotSpec
 from ._export import save_figure
 from .plots import ecdf, heatmap, histogram, line, scatter, strip_summary
+from ._scatter_membership import scatter_membership, validate_scatter_membership
 from .motion import MotionStyle, MotionTimeline, animate_line, animate_scatter, animate_strip_summary
 from .portable import PORTABLE_SCHEMA_VERSION, RENDERER_API_VERSION, export_contract, export_figure, portable_schema
 from .profiles import PROFILES, Profile, get_profile
@@ -77,6 +78,8 @@ __all__ = [
     "portable_schema",
     "render",
     "scatter",
+    "scatter_membership",
+    "validate_scatter_membership",
     "save_figure",
     "strip_summary",
 ]

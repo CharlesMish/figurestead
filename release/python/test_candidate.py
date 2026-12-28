@@ -72,6 +72,10 @@ class HistoricalA7Integrity(CandidateIntegrity):
     version = '0.9.0a7'
 
 
+class HistoricalA8Integrity(CandidateIntegrity):
+    version = '0.9.0a8'
+
+
 class SourceInventory(unittest.TestCase):
     version = '0.9.0a3'
     def setUp(self):
@@ -169,14 +173,27 @@ class HistoricalA7SourceInventory(HistoricalA6SourceInventory):
         })
 
 
-class CurrentSourceInventory(HistoricalA7SourceInventory):
-    version = VERSION
+class HistoricalA8SourceInventory(HistoricalA7SourceInventory):
+    version = '0.9.0a8'
 
     def test_new_docs_are_bound_without_redefining_a7(self):
         previous = source_inputs(self.root, '0.9.0a7')
-        current = source_inputs(self.root, VERSION)
+        current = source_inputs(self.root, '0.9.0a8')
         self.assertEqual(set(current) - set(previous), {
             'docs/python-plotting.md', 'release/notes/0.9.0a8.md',
+        })
+
+
+class CurrentSourceInventory(HistoricalA8SourceInventory):
+    version = VERSION
+
+    def test_new_docs_are_bound_without_redefining_a8(self):
+        previous = source_inputs(self.root, '0.9.0a8')
+        current = source_inputs(self.root, VERSION)
+        self.assertEqual(set(current) - set(previous), {
+            'docs/scatter-membership.md', 'docs/diverging-matrix.md',
+            'examples/python-scatter-membership.py', 'examples/python-histogram-fractions.py',
+            'examples/python-diverging-matrix.py', 'release/notes/0.9.0a9-web-alpha.9.md',
         })
 
 

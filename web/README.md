@@ -1,18 +1,26 @@
 # @figurestead/web experimental public alpha
 
-Published package `0.9.0-alpha.8`. Framework-free scientific figures for the browser,
-with Canvas and standalone SVG output. Requires Node >=22.22.0;
-repository/release tooling uses patched Node 24.22.1 with bundled npm 11.19.1.
-The Node 22 consumer check uses 22.23.4 / npm 10.9.9; the public engine floor
-remains >=22.22.0. Prefer a maintained, security-patched Node release.
+Package version `0.9.0-alpha.9`. Framework-free scientific figures for the
+browser with Canvas and standalone SVG output. Requires Node >=22.22.0.
+Repository checks use Node 24.22.1 with npm 11.19.1 and exercise installed
+consumers on Node 22.23.4 with npm 10.9.9.
 
-The commands below name the published package. npm `alpha` points at
-`0.9.0-alpha.8`, while `latest` intentionally remains alpha.1. Published Python
-`figurestead==0.9.0a8` is a separate package and does not replace this
-browser package. There is no browser empirical CDF. Historical packed READMEs may retain preparation-time wording.
+During candidate review, install the retained tarball in a clean project
+using its full local path. For example, replace `/path/to` below with the
+directory containing the reviewed file.
 
 ```sh
-npm install --save-exact @figurestead/web@0.9.0-alpha.8
+npm install --ignore-scripts --save-exact /path/to/figurestead-web-0.9.0-alpha.9.tgz
+npm ls @figurestead/web
+```
+
+The registry commands in this README apply once the exact version is
+published. At preparation time the published browser package was
+`0.9.0-alpha.8`. The Python package has a separate version. There is no
+browser empirical CDF.
+
+```sh
+npm install --save-exact @figurestead/web@0.9.0-alpha.9
 npm ls @figurestead/web
 ```
 
@@ -46,12 +54,14 @@ Published alpha.8 preserves numeric tick values in the label text. It still
 rounds epoch coordinates during selection, so a four-millisecond window can
 produce repeated ticks.
 
-**Source change after alpha.8.** Time axes now select UTC calendar boundaries
+**New in alpha.9.** Time axes now select UTC calendar boundaries
 and whole milliseconds. A four-millisecond window can show all five instants.
 On compact axes, Figurestead may show a coarser set of complete UTC labels.
-If even two selected labels cannot fit, enlarge the figure. Explicit fractional
-milliseconds still raise `RangeError` in `formatTimeTick`. See
-[browser axis ticks](https://github.com/CharlesMish/figurestead/blob/main/docs/browser-axis-ticks.md).
+If even two selected labels cannot fit, enlarge the figure. The
+`timeTicks` count is an integer upper bound from 1 to 10,000. A nonzero
+span needs two whole milliseconds for a multi-tick request. Explicit
+fractional milliseconds still raise `RangeError` in `formatTimeTick`. See
+[browser axis ticks](https://github.com/CharlesMish/figurestead/blob/acc8691055e874335acbc289a3fe7a6dad60495c/docs/browser-axis-ticks.md).
 
 Scatter and strip-summary SVG legends use the series glyph, stroked with the
 resolved edge or series color. Line legends keep their line samples. This does
@@ -69,11 +79,12 @@ Rendering requires a complete normalized figure contract. The repository's
 remains useful for source development. An installed-package consumer can render
 the same small scientific line without cloning the repository. In a new project
 directory, install the package and the Vite version used by the
-repository's consumer checks:
+repository's consumer checks. For candidate review, use the local tarball
+command above in place of the first install command.
 
 ```sh
 npm init -y
-npm install --save-exact @figurestead/web@0.9.0-alpha.8
+npm install --save-exact @figurestead/web@0.9.0-alpha.9
 npm install --save-dev --save-exact vite@8.2.4
 ```
 
@@ -160,7 +171,7 @@ curated subpaths are `registration-ink`, `ultraviolet-laboratory`,
 See the [theme selection guide](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/theme-selection.md) for Python keys, browser paths and version-specific limits.
 
 The declarations and all six curated-theme subpaths above are included in
-`@figurestead/web@0.9.0-alpha.8`.
+`@figurestead/web@0.9.0-alpha.9`.
 
 Python and browser surfaces share normalized contract vocabulary and selected
 theme definitions. Shared semantics do not imply pixel-identical output or
@@ -184,11 +195,11 @@ Opt-in `style.markerStride` controls marker display by authored observation inde
 
 `setData` now reserves first-encounter ranks for removed keys and assigns newcomers new ranks. `setConfig` still replaces/reset the contract. Empty strip groups retain categories without invented medians; point-only lines have marker-only legends; collision-safe IDs keep export resources associated with their own marks. Continuous authored rhythm survives segment subdivision and marker holes.
 
-See the [release notes](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/release/notes/0.9.0a3-web-alpha.4.md) and [line semantics](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/line-series-semantics.md). These additions do not expand the bounded reference designation or direct-label profile.
+See the [release notes](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/release/notes/0.9.0a3-web-alpha.4.md) and [line semantics](https://github.com/CharlesMish/figurestead/blob/acc8691055e874335acbc289a3fe7a6dad60495c/docs/line-series-semantics.md). These additions do not expand the bounded reference designation or direct-label profile.
 
 ## Missing observations in line series
 
-**Source addition after alpha.8.** Keep the shared x array intact. In a line
+**New in alpha.9.** Keep the shared x array intact. In a line
 panel, use `y: [12.5, null, 16.5]` to leave the middle reading missing. A
 comparison on the same x array can still draw `y: [13.2, 14.3, 14.35]`.
 A gap breaks only the affected trace, including during animation. The
@@ -309,7 +320,7 @@ marker cycling and theme colors without a distinguishability claim. Unconfigured
 lines remain solid at every series count; non-solid rhythm must be authored.
 Missing `style.lineStyles` normalizes to `["solid"]`; explicitly supplied arrays
 retain their existing glyph-block allocation, and per-key `lineStyle` wins.
-See the [line semantics](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/line-series-semantics.md).
+See the [line semantics](https://github.com/CharlesMish/figurestead/blob/acc8691055e874335acbc289a3fe7a6dad60495c/docs/line-series-semantics.md).
 This behavior begins with alpha.4; it is not retroactively part of alpha.3.
 
 ## Scene-mark repairs in alpha.6
@@ -321,4 +332,4 @@ evidence is reported as incomplete coverage. See the [mark and coverage
 contract](https://github.com/CharlesMish/figurestead/blob/a702efa5376572fdecd6236abe588659e6b09c74/docs/browser-scene-marks.md).
 These repairs begin with alpha.6; alpha.5 does not include them.
 
-Package version 0.9.0-alpha.8. [Source and full project documentation](https://github.com/CharlesMish/figurestead).
+Package version 0.9.0-alpha.9. [Source and full project documentation](https://github.com/CharlesMish/figurestead).

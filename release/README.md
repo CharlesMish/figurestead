@@ -6,6 +6,23 @@ candidate process; no original npm `0.9.0-alpha.1` candidate is present here.
 
 Current published versions: Python `0.9.0a8`, published to TestPyPI and PyPI on November 30, 2026 (America/Chicago) and recorded by [prerelease `v0.9.0-python-alpha.8`](https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8) on December 1, 2026 (America/Chicago) at `8342cf4d23bbd8e38066b35274e030e02da19b4b` (PR #79); browser `0.9.0-alpha.8`, published November 26, 2026 (America/Chicago) at `6099ab719bab5ab8cdaea06777268cec18c38e84` (PR #71). [Current onboarding](../docs/getting-started.md) identifies the installable packages. npm `alpha` remains alpha.8 and `latest` remains alpha.1.
 
+## Unpublished Python 0.9.0a9 and browser 0.9.0-alpha.9
+
+See the [preparation notes](notes/0.9.0a9-web-alpha.9.md) and
+[artifact record](reviews/0.9.0a9-web-alpha.9.json). Review the retained
+wheel, sdist and tarball independently. Do not rebuild approved files.
+Use `python release/python/verify_candidate.py --version 0.9.0a9` and
+`node release/npm/verify-all-candidates.mjs` for read-only checks.
+Reserve `--check-source` for matching producing inputs.
+
+Preparation grants no publication authority. A future authorized dispatch
+must target the accepted protected-main merge. Python confirmations in order
+are `publish figurestead 0.9.0a9 to testpypi` and
+`publish figurestead 0.9.0a9 to pypi` after the public test readback.
+Use the [npm process](npm/README.md) with the exact tarball hash and
+`alpha` tag. Preserve `latest`. Verify public bytes before changing any
+consumer pins. Keep site deployment separate.
+
 ## Published Python 0.9.0a8 — exact reviewed bytes preserved
 
 The accepted producing commit is `2b6c138b2a1d0806d16984645cf300272bdc4d71`; retaining commit `3d2067fb61bf0607227c8de45e300bb6b08e9c2b` preserves the exact wheel and sdist, checksums and [source-input ledger](reviews/0.9.0a8.json). Published tag `v0.9.0-python-alpha.8` points at merge `8342cf4d23bbd8e38066b35274e030e02da19b4b`. The [preparation notes](notes/0.9.0a8.md) remain a preparation-time record, not a retroactive postpublication description. No npm tarball was produced. The retained a7 wheel, a7 sdist, and alpha.8 browser tarball were not rebuilt and are not 0.9.0a8 output.

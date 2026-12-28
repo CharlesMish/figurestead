@@ -1,5 +1,11 @@
 # Figurestead alpha version identities
 
+## In preparation · Python 0.9.0a9 and browser 0.9.0-alpha.9
+
+The [candidate notes](release/notes/0.9.0a9-web-alpha.9.md) cover both
+packages. The versions below remain the published baseline until each
+package has been released and its public files verified independently.
+
 ## Current published Python release (2026-12-01 America/Chicago)
 
 - Python: `figurestead` **0.9.0a8**.
