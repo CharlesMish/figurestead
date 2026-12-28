@@ -1,0 +1,53 @@
+name: Attach verified files to the alpha.9 GitHub draft
+on:
+  push:
+    branches: ['release/attach-alpha9-500583794']
+    paths: ['.github/workflows/attach-alpha9.yml']
+permissions: {}
+jobs:
+  attach:
+    if: github.repository == 'CharlesMish/figurestead' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify the retained archives and upload to the empty draft only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=CharlesMish/figurestead
+          source=79eda226ff32f003712aee2a9607cd3ef467499f
+          id=500583794
+          target="repos/$repo/releases/$id"
+          guard_draft() {
+            gh api "$target" | jq -e --arg source "$source" '
+              .id == 500583794 and .draft and .prerelease and
+              .tag_name == "v0.9.0-alpha.9" and .target_commitish == $source
+            ' >/dev/null
+          }
+          guard_draft
+          gh api "$target" | jq -e '(.assets | length) == 0' >/dev/null
+          cd "$(mktemp -d)"
+          fetch_file() {
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/$1?ref=$source" > "$2"
+          }
+          fetch_file 'release/reviews/0.9.0a9-web-alpha.9.SHA256SUMS.txt' SHA256SUMS.txt
+          echo '53c29354143f9d316faa54743988bf89ec5b95066394ebb9cc79cc4976ef524d  SHA256SUMS.txt' | sha256sum -c -
+          fetch_file 'release/python/0.9.0a9/dist/figurestead-0.9.0a9-py3-none-any.whl' 'figurestead-0.9.0a9-py3-none-any.whl'
+          fetch_file 'release/python/0.9.0a9/dist/figurestead-0.9.0a9.tar.gz' 'figurestead-0.9.0a9.tar.gz'
+          fetch_file 'release/npm/0.9.0-alpha.9/dist/figurestead-web-0.9.0-alpha.9.tgz' 'figurestead-web-0.9.0-alpha.9.tgz'
+          sha256sum -c SHA256SUMS.txt
+          for file in figurestead-0.9.0a9-py3-none-any.whl figurestead-0.9.0a9.tar.gz figurestead-web-0.9.0-alpha.9.tgz SHA256SUMS.txt; do
+            guard_draft
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            curl --silent --show-error --fail --max-time 60 \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary "@$file" "https://uploads.github.com/repos/$repo/releases/$id/assets?name=$file" \
+              | jq -e --arg name "$file" --arg expected "$expected" \
+                '.state == "uploaded" and .name == $name and .digest == $expected'
+          done
+          guard_draft
+          gh api "$target" | jq -e '(.assets | length) == 4'
