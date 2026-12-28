@@ -27,7 +27,7 @@ resizing but retain their [bounded layout contract](direct-series-labels.md).
 
 ## Title and focus bounds
 
-**Python source only.** The published 0.9.0a8 wheel predates this check.
+**Published in Python 0.9.0a9.** The published 0.9.0a8 wheel predates this check.
 At draw time the renderer measures the visible Figurestead title and focus
 labels against the output page, including on axes you supply. A label can
 extend beyond the axes if it fits on the page. If it crosses an edge,

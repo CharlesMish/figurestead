@@ -32,5 +32,7 @@ ordinary `PlotSpec.note` remains its existing painted footer with layout checks.
 No browser footer layout or Python/browser pixel-parity promise is introduced.
 
 These descriptions are structural text alternatives, not a screen-reader-user
-qualification. The portable/browser line route remains finite-only; no missing
-observations or uncertainty channels are inferred from unknown data fields.
+qualification. Browser alpha.9 reports [explicit line gaps](line-series-semantics.md#browser-line-gaps)
+in the description and retains the affected rows in the companion table.
+The portable Python adapter still requires finite values. Neither surface
+infers uncertainty from unrecognized fields.

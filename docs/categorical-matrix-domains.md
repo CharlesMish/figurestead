@@ -1,6 +1,6 @@
 # Categorical matrix authored domains
 
-Source after Python a8 also offers an opt-in [diverging center](diverging-matrix.md)
+Python 0.9.0a9 adds an opt-in [diverging center](diverging-matrix.md)
 for signed or reference-relative values. Omit it to use the original ramp.
 
 Available since Python `0.9.0a4`, including published `0.9.0a5`; the historical `0.9.0a3` artifact does not include this correction.

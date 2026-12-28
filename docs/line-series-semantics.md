@@ -173,8 +173,8 @@ still raises. No-gap direct labels and marker selection are unchanged.
 
 ## Browser line gaps
 
-**Source after `@figurestead/web@0.9.0-alpha.8`.** The published alpha.8
-package requires finite y values. In the updated source, keep every row of
+**Published in `@figurestead/web@0.9.0-alpha.9`.** Alpha.8 required finite y
+values. With alpha.9, keep every row of
 the shared x array. Put an explicit JSON `null` at the missing y position
 in just the affected series. For example, use this data on a line panel
 with a time x scale.
