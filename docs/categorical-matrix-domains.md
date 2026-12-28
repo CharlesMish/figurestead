@@ -1,5 +1,8 @@
 # Categorical matrix authored domains
 
+Source after Python a8 also offers an opt-in [diverging center](diverging-matrix.md)
+for signed or reference-relative values. Omit it to use the original ramp.
+
 Available since Python `0.9.0a4`, including published `0.9.0a5`; the historical `0.9.0a3` artifact does not include this correction.
 It does not migrate the categorical matrix's retained color ramp or add an API.
 

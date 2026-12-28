@@ -1,6 +1,9 @@
 # Python plotting reference
 
-This compact reference describes published Python **figurestead==0.9.0a8**.
+This reference distinguishes published Python **figurestead==0.9.0a8** from
+the source changes below. For new examples, see [scatter membership](scatter-membership.md),
+[histogram fractions across unequal samples](histogram-medians.md#compare-datasets-of-different-sizes)
+and [diverging categorical matrices](diverging-matrix.md).
 The point-series, histogram, and empirical-CDF controls below are in that
 package: `series_slots`, `point_style`, `series_styles`, `draw_order`,
 `legend_order`, `shared_bins`, `stat="fraction"`, and `ecdf()`. They are

@@ -90,6 +90,11 @@ jobs:
       - name: Verify categorical matrix authored domains
         run: python audit/current-head-hardening/test_matrix_domains.py
 
+      - name: Verify diverging matrix scales and example
+        run: |
+          python audit/current-head-hardening/test_diverging_matrix.py
+          python examples/python-diverging-matrix.py --output-dir "$RUNNER_TEMP/diverging-matrix"
+
       - name: Verify complete categorical matrix decoration containment
         run: python audit/current-head-hardening/test_matrix_layout.py
 
@@ -167,7 +172,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suite in scientific_geometry monotone_interpolation rendered_contrast python_plot_inputs regular_headings histogram_ownership scatter_membership sequential_heatmap matrix_domains gapped_lines hostile_closure scene_rhythm line_identity literal_legends line_candidates direct_labels subtitle note_layout safe_export signature_layout strip_count_layout python_motion_inputs; do
+          for suite in scientific_geometry monotone_interpolation rendered_contrast python_plot_inputs regular_headings histogram_ownership scatter_membership sequential_heatmap matrix_domains diverging_matrix gapped_lines hostile_closure scene_rhythm line_identity literal_legends line_candidates direct_labels subtitle note_layout safe_export signature_layout strip_count_layout python_motion_inputs; do
             python "audit/current-head-hardening/test_${suite}.py"
           done
 

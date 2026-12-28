@@ -16,6 +16,8 @@ import numpy as np
 
 from figurestead.core import PlotSpec, ensure_axes, resolve, style_axes
 from figurestead._note import NoteText
+from figurestead.presentation import _real_coordinate
+from ._diverging import DivergingNorm, diverging_colormap
 from ._layout import MatrixLayout, MatrixLegend, MatrixNote
 
 
@@ -40,6 +42,10 @@ def _finite(value) -> bool:
 
 def normalize_matrix_data(data: Mapping) -> dict:
     """Validate and normalize the cross-runtime categorical-matrix data shape."""
+    return _normalize_matrix_data(data, exact=False)
+
+
+def _normalize_matrix_data(data, *, exact):
     if not isinstance(data, Mapping):
         raise ValueError("data must be a mapping")
     x_categories = _categories(data.get("xCategories"), "data.xCategories")
@@ -48,6 +54,9 @@ def normalize_matrix_data(data: Mapping) -> dict:
     if not isinstance(scale, Mapping):
         raise ValueError("data.valueScale must be a mapping")
     domain = scale.get("domain")
+    if exact and isinstance(domain, (list, tuple)) and len(domain) == 2:
+        for i, bound in enumerate(domain):
+            _real_coordinate(bound, f"data.valueScale.domain[{i}]")
     if not isinstance(domain, (list, tuple)) or len(domain) != 2 or not all(_finite(item) for item in domain) or domain[0] >= domain[1]:
         raise ValueError("data.valueScale.domain must contain two strictly increasing finite numbers")
     label = str(scale.get("label", "")).strip()
@@ -78,6 +87,8 @@ def normalize_matrix_data(data: Mapping) -> dict:
             raise ValueError(f"{path}.status must be observed, insufficient, or missing")
         value = source.get("value")
         if status == "observed":
+            if exact:
+                _real_coordinate(value, f"{path}.value")
             if not _finite(value):
                 raise ValueError(f"{path}.value must be finite for an observed cell")
             if value < domain[0] or value > domain[1]:
@@ -165,6 +176,15 @@ def _endpoint_label(value, kind):
     return str(value)
 
 
+def _diverging_label(value, kind):
+    # Preserve the supplied center and both bounds, even in integer format.
+    label = _endpoint_label(value, kind)
+    if kind == "percent":
+        number = Decimal(label[:-1])
+        return f"{number:f}%" if -6 <= number.adjusted() <= 6 else label
+    return label.removesuffix(".0")
+
+
 class _MatrixDisplay(ScalarMappable):
     """Unit display coordinates with the owning image's opacity."""
 
@@ -207,7 +227,12 @@ class _MatrixColorbar(Colorbar):
             low, high = image.get_clim()
             if not (math.isfinite(low) and math.isfinite(high) and low < high):
                 return image
-        if type(image.norm) is mcolors.Normalize and image.norm.scaled() and _unit_colorbar(image.norm, image.cmap.N):
+        # A diverging bar has two equal *display* halves even for unequal
+        # numeric spans. Sample its gradient in unit coordinates so a narrow
+        # half cannot lose colors through rounding its bin edges in data space.
+        if isinstance(image.norm, DivergingNorm) or (
+            type(image.norm) is mcolors.Normalize and image.norm.scaled() and _unit_colorbar(image.norm, image.cmap.N)
+        ):
             self._display.image = image
             self._display.set_cmap(image.cmap)
             # Normalize before nearest resampling, including after an ordinary
@@ -217,6 +242,15 @@ class _MatrixColorbar(Colorbar):
         return image
 
     def _format_ticks(self, unit, restore=False):
+        if isinstance(self.mappable.norm, DivergingNorm):
+            norm = self.mappable.norm
+            values = [norm.vmin, norm.vcenter, norm.vmax]
+            self.set_ticks([0, .5, 1], labels=[_diverging_label(v, self._value_format) for v in values])
+            for tick in self.ax.get_yticklabels():
+                tick.set_rotation(0)
+                tick.set_horizontalalignment("left")
+                tick.set_verticalalignment("center_baseline")
+            return
         if unit:
             self.set_ticks([0, 1], labels=[
                 _endpoint_label(value, self._value_format)
@@ -265,10 +299,19 @@ def _matrix_colorbar(fig, ax, image, value_format):
     return _MatrixColorbar(cax, image, value_format, **kwargs)
 
 
-def categorical_matrix(data, *, spec=None, theme="slipware", profile="deep_scope", ax=None):
-    """Render a categorical value matrix with explicit missing/insufficient cells."""
-    data = normalize_matrix_data(data)
-    norm = _value_norm(data["valueScale"]["domain"])
+def categorical_matrix(data, *, spec=None, theme="slipware", profile="deep_scope", ax=None,
+                       diverging_center=None):
+    """Render a categorical matrix with explicit missing/insufficient cells.
+
+    Pass diverging_center inside the declared valueScale domain to use a
+    two-sided scale in Python. None retains the ordinary theme ramp.
+    """
+    diverging = diverging_center is not None
+    data = _normalize_matrix_data(data, exact=diverging)
+    domain = data["valueScale"]["domain"]
+    if diverging:
+        diverging_center = _real_coordinate(diverging_center, "diverging_center")
+    norm = DivergingNorm(domain, diverging_center) if diverging else _value_norm(domain)
     spec = spec or PlotSpec("Categorical matrix")
     theme, profile = resolve(theme, profile)
     owned = ax is None
@@ -289,8 +332,11 @@ def categorical_matrix(data, *, spec=None, theme="slipware", profile="deep_scope
             if cell["status"] == "observed":
                 matrix[y_lookup[y], x_lookup[x]] = cell["value"]
 
-    colors = [theme.panel, theme.primary, theme.summary_core]
-    cmap = mcolors.LinearSegmentedColormap.from_list(f"figurestead_extension_{theme.key}", [(0, colors[0]), (0.68, colors[1]), (1, colors[2])]).with_extremes(bad=theme.field)
+    if diverging:
+        cmap = diverging_colormap(theme.field)
+    else:
+        colors = [theme.panel, theme.primary, theme.summary_core]
+        cmap = mcolors.LinearSegmentedColormap.from_list(f"figurestead_extension_{theme.key}", [(0, colors[0]), (0.68, colors[1]), (1, colors[2])]).with_extremes(bad=theme.field)
     image = ax.imshow(np.ma.masked_invalid(matrix), cmap=cmap, norm=norm, aspect="auto", interpolation="nearest", zorder=2)
     present_statuses = set()
     for cell in materialized:
@@ -302,8 +348,13 @@ def categorical_matrix(data, *, spec=None, theme="slipware", profile="deep_scope
                               hatch="///" if cell["status"] == "insufficient" else None, linewidth=0.6, zorder=3)
             ax.add_patch(patch)
         if cell.get("label"):
-            fill = cmap(norm(cell["value"])) if cell["status"] == "observed" else theme.panel
-            ax.text(xi, yi, cell["label"], ha="center", va="center", color=_annotation_color(theme, fill) if cell["status"] == "observed" else theme.label,
+            color = theme.label
+            if cell["status"] == "observed":
+                fill = cmap(norm(cell["value"]))
+                color = _annotation_color(theme, fill)
+                if diverging and _contrast(color, fill) < 4.5:
+                    color = max(("black", "white"), key=lambda ink: _contrast(ink, fill))
+            ax.text(xi, yi, cell["label"], ha="center", va="center", color=color,
                     fontsize=6.2, fontfamily="DejaVu Sans Mono", clip_on=True, zorder=4)
 
     ax.set_xticks(range(len(x_categories)), x_categories, rotation=45, ha="right", rotation_mode="anchor")
