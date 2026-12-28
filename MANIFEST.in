@@ -23,3 +23,6 @@ include docs/browser-axis-ticks.md
 include release/notes/0.9.0a7-web-alpha.8.md
 include docs/python-plotting.md
 include release/notes/0.9.0a8.md
+include docs/scatter-membership.md
+include examples/python-scatter-membership.py
+include examples/python-histogram-fractions.py

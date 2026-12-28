@@ -71,11 +71,18 @@ jobs:
       - name: Verify regular headings and caller font ownership
         run: python audit/current-head-hardening/test_regular_headings.py
 
+      - name: Verify exact scatter membership and the companion example
+        run: |
+          python audit/current-head-hardening/test_scatter_membership.py
+          python examples/python-scatter-membership.py --output-dir "$RUNNER_TEMP/scatter-membership"
+
       - name: Verify histogram median ownership
         run: python audit/current-head-hardening/test_histogram_ownership.py
 
       - name: Execute histogram small-multiples recipe
-        run: python examples/python-histogram-small-multiples.py --output-dir "$RUNNER_TEMP/histogram-small-multiples"
+        run: |
+          python examples/python-histogram-small-multiples.py --output-dir "$RUNNER_TEMP/histogram-small-multiples"
+          python examples/python-histogram-fractions.py --output-dir "$RUNNER_TEMP/histogram-fractions"
 
       - name: Verify sequential heatmap ramp
         run: python audit/current-head-hardening/test_sequential_heatmap.py
@@ -160,7 +167,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suite in scientific_geometry monotone_interpolation rendered_contrast python_plot_inputs regular_headings histogram_ownership sequential_heatmap matrix_domains gapped_lines hostile_closure scene_rhythm line_identity literal_legends line_candidates direct_labels subtitle note_layout safe_export signature_layout strip_count_layout python_motion_inputs; do
+          for suite in scientific_geometry monotone_interpolation rendered_contrast python_plot_inputs regular_headings histogram_ownership scatter_membership sequential_heatmap matrix_domains gapped_lines hostile_closure scene_rhythm line_identity literal_legends line_candidates direct_labels subtitle note_layout safe_export signature_layout strip_count_layout python_motion_inputs; do
             python "audit/current-head-hardening/test_${suite}.py"
           done
 
@@ -168,7 +175,9 @@ jobs:
         run: python audit/current-head-hardening/test_matrix_layout.py
 
       - name: Execute histogram recipe at declared minimum
-        run: python examples/python-histogram-small-multiples.py --output-dir "$RUNNER_TEMP/histogram-small-multiples"
+        run: |
+          python examples/python-histogram-small-multiples.py --output-dir "$RUNNER_TEMP/histogram-small-multiples"
+          python examples/python-histogram-fractions.py --output-dir "$RUNNER_TEMP/histogram-fractions"
 
   core-web:
     name: Core browser and SVG contract

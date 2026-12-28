@@ -113,3 +113,22 @@ support the shared-bin comparison described above, but omit the exclusion
 warning; an a4 consumer must use Matplotlib's `fig.savefig(...)` for export.
 Small multiples improve separation without changing the default translucent
 histogram treatment.
+
+## Compare datasets of different sizes
+
+The [fraction example](../examples/python-histogram-fractions.py) uses the
+`stat="fraction"` option available since Python 0.9.0a8. Each panel calls
+`histogram` with the **same explicit edge array** and the same axis limits.
+Pooling with `shared_bins=True` operates within one call. It cannot coordinate
+separate calls. Keep the units, widths and closing edge consistent too.
+
+```sh
+python examples/python-histogram-fractions.py --output-dir ./figures
+```
+
+The morning sample has ten waits. The last bin includes a wait of 20 minutes.
+In the evening, four of five waits fall inside the edges, so the visible
+fractions add to 0.80. The 21-minute wait contributes to the denominator and
+the median. Its exclusion from the bins produces an intentional warning and
+a visible note. Dividing each bar by four would hide the difference.
+The script checks both sets of rendered bin heights and median positions.
