@@ -70,7 +70,7 @@ jobs:
           esac
           test "$CONFIRMATION" = "$expected_confirmation"
 
-          echo "e9181b3a48b6751c53c178e366a4233403f305100cc8f0210fc9e33c51850623  release/python/0.9.0a9/SOURCE_INPUTS.json" | sha256sum --check -
+          echo "996de3c1a772e1160c7b777158335fa2b35290af05a52ffed7501effddc9bbac  release/python/0.9.0a9/SOURCE_INPUTS.json" | sha256sum --check -
           python release/python/verify_candidate.py --version 0.9.0a9
 
           release_dir="release/python/0.9.0a9"
@@ -123,8 +123,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "4b693d0257727dfd4aedec837e876d792b2d78f57b75a37ed61bed433db42b94  dist/figurestead-0.9.0a9-py3-none-any.whl" | sha256sum --check -
-          echo "8369308c6ea090d39ceb753d79be458a386d6f91757f82006dd0b013c975808d  dist/figurestead-0.9.0a9.tar.gz" | sha256sum --check -
+          echo "e48d22fad7bac3239f9dbcf00592c57362769b9124ae8e8700a1272c1b004409  dist/figurestead-0.9.0a9-py3-none-any.whl" | sha256sum --check -
+          echo "f7ebfe5725c550c98752a5aedd852615fc234f00a7b729361c513166a4b2f70e  dist/figurestead-0.9.0a9.tar.gz" | sha256sum --check -
 
       - name: Publish to TestPyPI with Trusted Publishing
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1, resolved 2026-08-08
@@ -204,8 +204,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "4b693d0257727dfd4aedec837e876d792b2d78f57b75a37ed61bed433db42b94  dist/figurestead-0.9.0a9-py3-none-any.whl" | sha256sum --check -
-          echo "8369308c6ea090d39ceb753d79be458a386d6f91757f82006dd0b013c975808d  dist/figurestead-0.9.0a9.tar.gz" | sha256sum --check -
+          echo "e48d22fad7bac3239f9dbcf00592c57362769b9124ae8e8700a1272c1b004409  dist/figurestead-0.9.0a9-py3-none-any.whl" | sha256sum --check -
+          echo "f7ebfe5725c550c98752a5aedd852615fc234f00a7b729361c513166a4b2f70e  dist/figurestead-0.9.0a9.tar.gz" | sha256sum --check -
 
       - name: Publish to PyPI with Trusted Publishing
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1, resolved 2026-08-08

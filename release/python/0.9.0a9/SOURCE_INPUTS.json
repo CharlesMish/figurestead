@@ -4,8 +4,8 @@
     "version": "0.9.0a9"
   },
   "baseCommit": "acc8691055e874335acbc289a3fe7a6dad60495c",
-  "producingCommit": "5225df876d304dc3e2dc4f52dcbab802537c1442",
-  "producingTree": "42258e963a236367047b40e61fb92beed15383a4",
+  "producingCommit": "6d4890be3a1410b4322dfc5993c762638b487a64",
+  "producingTree": "dd55b0b957885678c82816b49ea0e63b71918539",
   "binding": "Package source at the producing commit. The retaining commit binds this inventory and exact distributions.",
   "files": {
     "LICENSE": "3e4ec4199a568bd97e006a5767c7973db49aacb8c37f86aec178f8e11de31f22",
@@ -29,7 +29,7 @@
     "docs/factual-descriptions.md": "b5a64d42b24ac8d62aacf99cce351d1c3de57e3a01575d2981189c9003d8228b",
     "docs/histogram-medians.md": "479f398c48e322d06f5257ca45165c00d900a510fda4d5f654e60f395a5cc8e0",
     "docs/line-series-semantics.md": "a58c9111b46cf6cb4e6e961edd32db3c2ad4e7e2585ae0fa62b563b19ed6de00",
-    "docs/package-python.md": "ff17689b143da8ba6b7c19d6ca3d8d0fdb9fb9e5b8f28e4608aeafc4e1494d96",
+    "docs/package-python.md": "385c888bfea5adeb09547ca72fe3afbb6fa43f8ae263198cfbfca209c4517adf",
     "docs/python-layout-and-comparison.md": "b5793f3642c012a9718af45a924b4a70bc62573368eeb31db6e0d8c2e7cb6c41",
     "docs/python-plotting.md": "219a7e76c39ceacba69a1ee2808b7e9d41f0acb47bebc3a17de145a8b9c1b7f3",
     "docs/reference-themes.md": "9ed8e5d3080b96383ab61024145a1f8166861ce4f779157916656d1fd8500117",
