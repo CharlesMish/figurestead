@@ -88,9 +88,13 @@ See the [ordinary/direct-label example](examples/direct-series-labels) and [deta
 
 See [line semantics and limits](docs/line-series-semantics.md). These features are available in the published versions above. No new reference-theme or accessibility qualification is implied.
 
+## Published a9 / alpha.9 gallery
+
+[A winter day on the bridge](https://charlesmish.github.io/figurestead/#published-gallery) follows one synthetic record through six views. [Reproduce the edition](examples/gallery-a9/README.md) and inspect the point membership table.
+
 ## Retained a4 / alpha.5 gallery
 
-[Browse six a4/alpha.5 examples](https://charlesmish.github.io/figurestead/#published-gallery) or [run their exact source](examples/published-gallery/README.md). These version-bound examples remain a4/alpha.5 output, not fresh renders of a7/alpha.8 or Python 0.9.0a8.
+[Browse six a4/alpha.5 examples](https://charlesmish.github.io/figurestead/#archive) or [run their exact source](examples/published-gallery/README.md). These version-bound examples remain a4/alpha.5 output, not fresh renders of a7/alpha.8 or Python 0.9.0a8.
 
 ## Figurestead at a glance
 

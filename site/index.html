@@ -16,15 +16,44 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="intro wrap">
-      <p class="eyebrow">Python 0.9.0a8 · browser alpha.8</p>
-      <h1>Same series.<br>Persistent identity.</h1>
-      <p class="product-identity">Scientific line figures with color + marker identity across Python and browser surfaces, matching line-and-marker legends, and optional direct labels that reuse the same body identity.</p>
-      <p class="lede">Python <code>0.9.0a8</code><br>Browser <code>0.9.0-alpha.8</code><br><a href="https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8">Python prerelease ↗</a></p>
-      <p class="release-note">Python 0.9.0a8 reached TestPyPI and PyPI on November 30, 2026 (America/Chicago). The Python prerelease was published December 1, 2026 (America/Chicago). It adds point-series authoring, shared and fraction histograms, and <code>ecdf()</code>. There is no browser empirical CDF. The browser package remains 0.9.0-alpha.8 from November 26, 2026. The gallery below retains its original package versions. The retained browser tarball and the Python 0.9.0a7 archives were not produced by this Python release. <a href="https://github.com/CharlesMish/figurestead/releases/tag/v0.9.0-python-alpha.8">Read the Python release</a>.</p>
-      <p class="method-note">Published Python 0.9.0a8 includes PRs #73 through #78. Browser alpha.8 includes PRs #67 and #69; published Python 0.9.0a7 includes PRs #68 and #70. The packages keep their separate capability bounds; historical images have not been regenerated. <a href="https://github.com/CharlesMish/figurestead/blob/main/docs/getting-started.md#published-release-versus-source-work">Check package versus source scope</a>.</p>
+      <p class="eyebrow">Python 0.9.0a9 · browser alpha.9</p>
+      <h1>What’s behind<br>one point?</h1>
+      <p class="product-identity">Figurestead draws scientific figures in Python and the browser. Follow a gap in one series, distinguish zero from missing data, and trace overlapping points back to their original rows.</p>
+      <p class="lede"><a href="#start">Install both packages</a><br><a href="https://github.com/CharlesMish/figurestead/blob/main/release/README.md">Release record ↗</a></p>
     </section>
     <section class="collection wrap published-gallery" id="published-gallery" aria-labelledby="published-gallery-title">
-      <header class="section-head"><p class="index">Retained</p><div><h2 id="published-gallery-title">Made with a4 / alpha.5.</h2><p>Retained published-package examples, not a7/alpha.8 or Python 0.9.0a8 renders. Five Python plotters and one browser line. Deterministic synthetic data, not scientific findings. Open PNGs or SVGs at native size.</p></div></header>
+      <header class="section-head"><p class="index">A9 / 01</p><div><h2 id="published-gallery-title">A winter day on the bridge</h2>
+      <p>Four stations, eight rounds, 30 usable readings. These six figures follow one synthetic deck-temperature record from 06 to 20 UTC on 1 January 2027. Open any image for the full-size PNG.</p></div></header>
+      <div class="quick-grid">
+        <article><h3>01 &nbsp; UTC line · browser α9</h3>
+          <a href="published-a9-alpha9/browser.png"><img src="published-a9-alpha9/browser.png" width="1008" height="624" alt="South goes offline at noon. North continues through 3 °C."></a>
+          <p>Follow the squares. South has no noon reading, so its line stops at 10 and resumes at 14. North keeps all eight observations.</p><p class="method-note"><a href="published-a9-alpha9/browser.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a></p>
+        </article>
+        <article><h3>02 &nbsp; Line · Python a9</h3>
+          <a href="published-a9-alpha9/line.png"><img src="published-a9-alpha9/line.png" width="1008" height="624" alt="North peaks at 5 °C at 14 UTC. South has a gap at noon."></a>
+          <p>The same two stations in Slipware. Python uses hours and a NaN gap. The browser uses UTC timestamps and a single null.</p><p class="method-note"><a href="published-a9-alpha9/line.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a></p>
+        </article>
+        <article><h3>03 &nbsp; Signed matrix · Python a9</h3>
+          <a href="published-a9-alpha9/matrix.png"><img src="published-a9-alpha9/matrix.png" width="1008" height="624" alt="Four stations over eight hours. South is blank at noon and West is hatched."></a>
+          <p>At 10 UTC, North and West both read zero. At noon, South is missing and West has too few samples. The scale stays fixed from −6 to +6 °C.</p><p class="method-note"><a href="published-a9-alpha9/matrix.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a></p>
+        </article>
+        <article><h3>04 &nbsp; Scatter · Python a9</h3>
+          <a href="published-a9-alpha9/scatter.png"><img src="published-a9-alpha9/scatter.png" width="1008" height="624" alt="Thirty accepted readings occupy 21 positions. Three stations coincide at 08 UTC and −2 °C."></a>
+          <p>At 08 UTC, North, East and West all read −2 °C. One visible mark can hide three IDs. Inspect the table to recover all 30 readings.</p><p class="method-note"><a href="published-a9-alpha9/scatter.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a> · <a href="published-a9-alpha9/membership.json">Point membership</a></p>
+        </article>
+        <article><h3>05 &nbsp; Strip summary · Python a9</h3>
+          <a href="published-a9-alpha9/strip.png"><img src="published-a9-alpha9/strip.png" width="1008" height="624" alt="North and East each have eight readings. South and West each have seven."></a>
+          <p>The bars mark station medians. North and East both center on 1 °C, even though East reaches a higher maximum. Horizontal jitter separates repeated values.</p><p class="method-note"><a href="published-a9-alpha9/strip.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a></p>
+        </article>
+        <article><h3>06 &nbsp; Empirical CDF · Python a9</h3>
+          <a href="published-a9-alpha9/ecdf.png"><img src="published-a9-alpha9/ecdf.png" width="1008" height="624" alt="South has four of seven readings at or below zero. North has four of eight."></a>
+          <p>Read upward at 0 °C. South and North each have four readings at or below freezing, but their shares differ because South has one fewer reading.</p><p class="method-note"><a href="published-a9-alpha9/ecdf.svg">Open SVG</a> · <a href="published-a9-alpha9/fixture.json">Source data</a></p>
+        </article>
+      </div>
+      <p class="method-note"><a href="https://github.com/CharlesMish/figurestead/tree/main/examples/gallery-a9">Reproduce the figures</a> · <a href="published-a9-alpha9/manifest.json">Versions and hashes</a> · <a href="#archive">Earlier gallery (a4 / alpha.5)</a></p>
+    </section>
+    <section class="collection wrap published-gallery" id="archive" aria-labelledby="archive-title">
+      <header class="section-head"><p class="index">Retained</p><div><h2 id="archive-title">Made with a4 / alpha.5.</h2><p>Original published-package examples. Five Python plotters and one browser line. Deterministic synthetic data, not scientific findings. Open PNGs or SVGs at native size.</p></div></header>
       <div class="quick-grid">
         <article><h3>Line · Python a4</h3><a href="published-a4-alpha5/python-line.png"><img src="published-a4-alpha5/python-line.png" width="1008" height="624" fetchpriority="high" alt="Lavender line figure: three separated synthetic response curves with matching circle, square and triangle legend samples."></a><p>Three named series, 25 observations each. Open circles, squares and triangles carry identity; every line is solid.</p><p class="method-note"><a href="published-a4-alpha5/python-line.svg">Open SVG</a> · <a href="published-a4-alpha5/fixture.json">Exact example data</a></p></article>
         <article><h3>Line · browser alpha.5</h3><a href="published-a4-alpha5/browser-line.png"><img src="published-a4-alpha5/browser-line.png" width="1008" height="624" loading="lazy" alt="Dark Ultraviolet Canvas line figure showing the same three synthetic responses with matching circle, square and triangle identities."></a><p>The same values rendered independently in Ultraviolet Laboratory. Settled Canvas, with an SVG export alongside it.</p><p class="method-note"><a href="published-a4-alpha5/browser-line.svg">Open SVG</a> · <a href="published-a4-alpha5/fixture.json">Exact example data</a></p></article>
@@ -68,8 +97,8 @@
     <section class="start wrap" id="start">
       <header class="section-head"><p class="index">03</p><div><h2>Start with the current packages.</h2><p>Python and browser implementations share a figure-contract vocabulary, not pixel-identical output or identical coverage.</p></div></header>
       <div class="quick-grid">
-        <article><h3>Python · 0.9.0a8</h3><p class="runtime-link"><a href="https://pypi.org/project/figurestead/0.9.0a8/">figurestead on PyPI</a></p><pre><code>python -m pip install "figurestead==0.9.0a8"</code></pre><p>Optional <code>series_slots</code>, <code>point_style</code>, <code>series_styles</code>, <code>draw_order</code>, <code>legend_order</code>, <code>shared_bins</code>, <code>stat="fraction"</code>, and <code>ecdf()</code> are in this package. There is no browser empirical CDF.</p><p><a href="https://github.com/CharlesMish/figurestead/blob/main/examples/python-first-success.py">Complete Python first success</a></p></article>
-        <article><h3>Browser · 0.9.0-alpha.8</h3><p class="runtime-link"><a href="https://www.npmjs.com/package/@figurestead/web/v/0.9.0-alpha.8">@figurestead/web on npm</a></p><pre><code>npm install --save-exact @figurestead/web@0.9.0-alpha.8</code></pre><p>Use <code>@alpha</code> to follow the prerelease channel. The unqualified <code>latest</code> tag remains on alpha.1. This package does not include <code>ecdf()</code>.</p><p><a href="https://github.com/CharlesMish/figurestead/blob/v0.9.0-alpha.8/web/README.md#first-figure">Complete browser first success</a></p></article>
+        <article><h3>Python · 0.9.0a9</h3><p class="runtime-link"><a href="https://pypi.org/project/figurestead/0.9.0a9/">figurestead on PyPI</a></p><pre><code>python -m pip install "figurestead==0.9.0a9"</code></pre><p>Optional <code>series_slots</code>, <code>point_style</code>, <code>series_styles</code>, <code>draw_order</code>, <code>legend_order</code>, <code>shared_bins</code>, <code>stat="fraction"</code>, and <code>ecdf()</code> are in this package. There is no browser empirical CDF.</p><p><a href="https://github.com/CharlesMish/figurestead/blob/main/examples/python-first-success.py">Complete Python first success</a></p></article>
+        <article><h3>Browser · 0.9.0-alpha.9</h3><p class="runtime-link"><a href="https://www.npmjs.com/package/@figurestead/web/v/0.9.0-alpha.9">@figurestead/web on npm</a></p><pre><code>npm install --save-exact @figurestead/web@0.9.0-alpha.9</code></pre><p>Use <code>@alpha</code> to follow the prerelease channel. The unqualified <code>latest</code> tag remains on alpha.1. This package does not include <code>ecdf()</code>.</p><p><a href="https://github.com/CharlesMish/figurestead/blob/main/web/README.md#first-figure">Complete browser first success</a></p></article>
       </div>
       <p class="method-note"><a href="https://github.com/CharlesMish/figurestead/tree/main/examples/direct-series-labels">Ordinary legend ↔ direct labels: the bounded public example</a> · <a href="https://github.com/CharlesMish/figurestead/blob/main/docs/getting-started.md">Current installation and API guidance</a></p>
     </section>

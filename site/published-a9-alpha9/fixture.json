@@ -1,0 +1,13 @@
+{
+  "study": "Synthetic bridge deck temperatures in degrees Celsius, 2027-01-01 UTC",
+  "stations": ["North", "South", "East", "West"],
+  "hours": [6,8,10,12,14,16,18,20],
+  "values": [
+    [-3,-2,0,3,5,4,2,0],
+    [-4,-3,-1,null,3,2,1,-1],
+    [-3,-2,1,4,6,4,1,-1],
+    [-4,-2,0,2,4,3,1,-2]
+  ],
+  "insufficient": ["West",12],
+  "domain": [-6,6]
+}

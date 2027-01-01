@@ -1,0 +1,30 @@
+{
+  "python": "0.9.0a9",
+  "browser": "0.9.0-alpha.9",
+  "synthetic": true,
+  "environment": "Linux, Python 3.12.16, matplotlib 3.10.8, numpy 2.3.5, Pillow 13.0.0, Playwright 1.62.0, Chromium 151.0.7922.34",
+  "archives": {
+    "figurestead-0.9.0a9-py3-none-any.whl": "e48d22fad7bac3239f9dbcf00592c57362769b9124ae8e8700a1272c1b004409",
+    "figurestead-web-0.9.0-alpha.9.tgz": "954a53a25140bf0a6b4a5806409255c9300111967d98e9dd832a4d77c8c984ac"
+  },
+  "sha256": {
+    "site/published-a9-alpha9/browser.png": "453f9d16b5ae0daf21560f86305196f16e35a499065a8b62c59d397b25ad334f",
+    "site/published-a9-alpha9/browser.svg": "aaa28f5cf00a05ac5c44d26cf826632fda6800cb9cee506f2f85152cc1d5b1cb",
+    "site/published-a9-alpha9/ecdf.png": "3e01a9abeb29bd88a7ae3960be2662f35b02e9a44d9a8f65190942861a46ce34",
+    "site/published-a9-alpha9/ecdf.svg": "91e5a0ae8e856b7b99f2f1ee07e6b8d202c97b762b9266eded31c1e56ab377df",
+    "site/published-a9-alpha9/fixture.json": "f743846680ca097072031e4bb689f5299ab5bd15398df6fb3a150404db3415c7",
+    "site/published-a9-alpha9/line.png": "5e6eced27343640308efffb34cffc5efe887c101b420182dc2e7f392c29ac884",
+    "site/published-a9-alpha9/line.svg": "e353cc64c56c918ae2706fa9f76884cca18388ebd42619903434e3333d75eb32",
+    "site/published-a9-alpha9/matrix.png": "e000de3ee7a6883e816aea05e9c46631f43d6ef3fe5ce455380df3853e9e7fc3",
+    "site/published-a9-alpha9/matrix.svg": "da7fd4ae1da9c8498cd7795cf4628b83b2c78f3852a7c8668260bcadf95af9ab",
+    "site/published-a9-alpha9/membership.json": "aad544609f35bb7a110feb0915109574843830553dcbf446d634b1b669804b5c",
+    "site/published-a9-alpha9/scatter.png": "49531ca1892366edff699f98cc356fe890fdcefa619dc926e58acfa12a62bf9c",
+    "site/published-a9-alpha9/scatter.svg": "e5cf8c6dcaeb72a92a9c96b9e54167fb96a4fe7aff3d12782a214436acb35a99",
+    "site/published-a9-alpha9/strip.png": "eb4ece676538dd84edda44670e1dbf9e720aa9b9cce34df28edf31162a0a89c0",
+    "site/published-a9-alpha9/strip.svg": "d335ed7ad2e8abcd6d4ad7f4621285c06f95e1391b37985f29fb1232ba680f74",
+    "examples/gallery-a9/README.md": "383581b84bdfd6e33aa9798d971121781aaea7560da2604653b8ab34139968e9",
+    "examples/gallery-a9/canvas.html": "c3df3ba67fb7b716a755fbd1d39c6ccb03a47174257d3df0213a8f377a40250a",
+    "examples/gallery-a9/main.js": "4e103554ea15c7b4bb99041aacee2e899eb0f2b23e0ffc435ae208c0f13eb76e",
+    "examples/gallery-a9/render.py": "5be947b20a1a9e3a4e39d4f7f785d2fb25d896263342c4f7b2a2b2018fda0b7f"
+  }
+}

@@ -1,0 +1,299 @@
+[
+  {
+    "x": 6.0,
+    "y": -3.0,
+    "count": 2,
+    "members": [
+      {
+        "index": 0,
+        "row_id": "N06",
+        "series": "North"
+      },
+      {
+        "index": 15,
+        "row_id": "E06",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 8.0,
+    "y": -2.0,
+    "count": 3,
+    "members": [
+      {
+        "index": 1,
+        "row_id": "N08",
+        "series": "North"
+      },
+      {
+        "index": 16,
+        "row_id": "E08",
+        "series": "East"
+      },
+      {
+        "index": 24,
+        "row_id": "W08",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 10.0,
+    "y": 0.0,
+    "count": 2,
+    "members": [
+      {
+        "index": 2,
+        "row_id": "N10",
+        "series": "North"
+      },
+      {
+        "index": 25,
+        "row_id": "W10",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 12.0,
+    "y": 3.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 3,
+        "row_id": "N12",
+        "series": "North"
+      }
+    ]
+  },
+  {
+    "x": 14.0,
+    "y": 5.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 4,
+        "row_id": "N14",
+        "series": "North"
+      }
+    ]
+  },
+  {
+    "x": 16.0,
+    "y": 4.0,
+    "count": 2,
+    "members": [
+      {
+        "index": 5,
+        "row_id": "N16",
+        "series": "North"
+      },
+      {
+        "index": 20,
+        "row_id": "E16",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 18.0,
+    "y": 2.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 6,
+        "row_id": "N18",
+        "series": "North"
+      }
+    ]
+  },
+  {
+    "x": 20.0,
+    "y": 0.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 7,
+        "row_id": "N20",
+        "series": "North"
+      }
+    ]
+  },
+  {
+    "x": 6.0,
+    "y": -4.0,
+    "count": 2,
+    "members": [
+      {
+        "index": 8,
+        "row_id": "S06",
+        "series": "South"
+      },
+      {
+        "index": 23,
+        "row_id": "W06",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 8.0,
+    "y": -3.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 9,
+        "row_id": "S08",
+        "series": "South"
+      }
+    ]
+  },
+  {
+    "x": 10.0,
+    "y": -1.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 10,
+        "row_id": "S10",
+        "series": "South"
+      }
+    ]
+  },
+  {
+    "x": 14.0,
+    "y": 3.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 11,
+        "row_id": "S14",
+        "series": "South"
+      }
+    ]
+  },
+  {
+    "x": 16.0,
+    "y": 2.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 12,
+        "row_id": "S16",
+        "series": "South"
+      }
+    ]
+  },
+  {
+    "x": 18.0,
+    "y": 1.0,
+    "count": 3,
+    "members": [
+      {
+        "index": 13,
+        "row_id": "S18",
+        "series": "South"
+      },
+      {
+        "index": 21,
+        "row_id": "E18",
+        "series": "East"
+      },
+      {
+        "index": 28,
+        "row_id": "W18",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 20.0,
+    "y": -1.0,
+    "count": 2,
+    "members": [
+      {
+        "index": 14,
+        "row_id": "S20",
+        "series": "South"
+      },
+      {
+        "index": 22,
+        "row_id": "E20",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 10.0,
+    "y": 1.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 17,
+        "row_id": "E10",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 12.0,
+    "y": 4.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 18,
+        "row_id": "E12",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 14.0,
+    "y": 6.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 19,
+        "row_id": "E14",
+        "series": "East"
+      }
+    ]
+  },
+  {
+    "x": 14.0,
+    "y": 4.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 26,
+        "row_id": "W14",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 16.0,
+    "y": 3.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 27,
+        "row_id": "W16",
+        "series": "West"
+      }
+    ]
+  },
+  {
+    "x": 20.0,
+    "y": -2.0,
+    "count": 1,
+    "members": [
+      {
+        "index": 29,
+        "row_id": "W20",
+        "series": "West"
+      }
+    ]
+  }
+]
